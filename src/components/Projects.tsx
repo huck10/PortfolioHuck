@@ -3,6 +3,9 @@ import {
   AlertCircle,
   ArrowUpDown,
   ArrowUpRight,
+  Bookmark,
+  CalendarClock,
+  GitCompare,
   LayoutGrid,
   List,
   RefreshCw,
@@ -13,6 +16,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { ProjectCategory, ProjectItem, ProjectSortOption } from '../data/portfolio';
 import { InteractiveGameCover } from './InteractiveGameCover';
+import { ProjectCompareDrawer } from './ProjectCompareDrawer';
 import { EDITORIAL_EASE, ScrollReveal } from './ScrollReveal';
 import { StatusIndicator } from './StatusIndicator';
 
@@ -35,6 +39,11 @@ interface ProjectsProps {
   onOpenProject: (projectId: string, contextIds?: string[]) => void;
   initialSearchQuery?: string;
   onClearInitialSearch?: () => void;
+  bookmarks?: string[];
+  onToggleBookmark?: (projectId: string) => void;
+  compareIds?: string[];
+  onToggleCompare?: (projectId: string) => void;
+  onClearCompare?: () => void;
 }
 
 function isWebCategory(category: ProjectItem['category']): boolean {
@@ -79,14 +88,20 @@ export function Projects({
   onOpenProject,
   initialSearchQuery = '',
   onClearInitialSearch,
+  bookmarks = [],
+  onToggleBookmark,
+  compareIds = [],
+  onToggleCompare,
+  onClearCompare,
 }: ProjectsProps) {
   const { data, loading, refreshing, error, refresh } = usePortfolio();
   const projects = data.projects;
 
-  const [activeCategory, setActiveCategory] = useState<ProjectCategory>('All Projects');
+  const [activeCategory, setActiveCategory] = useState<ProjectCategory | 'Saved'>('All Projects');
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
   const [sortBy, setSortBy] = useState<ProjectSortOption>('featured');
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'list' | 'timeline'>('grid');
+  const [compareOpen, setCompareOpen] = useState(false);
 
   useEffect(() => {
     if (initialSearchQuery) {
@@ -101,7 +116,11 @@ export function Projects({
   const filteredProjects = useMemo(() => {
     const matches = projects.filter((project) => {
       const categoryMatch =
-        activeCategory === 'All Projects' || project.category === activeCategory;
+        activeCategory === 'All Projects'
+          ? true
+          : activeCategory === 'Saved'
+          ? bookmarks.includes(project.id)
+          : project.category === activeCategory;
       if (!categoryMatch) return false;
       if (!normalizedQuery) return true;
 
@@ -130,11 +149,25 @@ export function Projects({
       if (sortBy === 'oldest') return Number(a.year) - Number(b.year);
       return a.title.localeCompare(b.title);
     });
-  }, [projects, activeCategory, normalizedQuery, sortBy]);
+  }, [projects, activeCategory, normalizedQuery, sortBy, bookmarks]);
 
   const visibleIds = useMemo(() => filteredProjects.map((p) => p.id), [filteredProjects]);
   const featuredProject = filteredProjects[0] ?? null;
   const secondaryProjects = filteredProjects.slice(1);
+  const comparedProjects = useMemo(
+    () => compareIds.map((id) => projects.find((p) => p.id === id)).filter((p): p is ProjectItem => Boolean(p)),
+    [compareIds, projects]
+  );
+  const timelineGroups = useMemo(() => {
+    const map = new Map<string, ProjectItem[]>();
+    const sorted = [...filteredProjects].sort((a, b) => Number(b.year) - Number(a.year));
+    for (const p of sorted) {
+      const list = map.get(p.year) ?? [];
+      list.push(p);
+      map.set(p.year, list);
+    }
+    return Array.from(map.entries());
+  }, [filteredProjects]);
 
   const hasActiveFilters =
     activeCategory !== 'All Projects' || normalizedQuery.length > 0 || sortBy !== 'featured';
@@ -165,7 +198,7 @@ export function Projects({
             </p>
           </div>
 
-          {/* Grid / List View Switcher */}
+          {/* Grid / List / Timeline View Switcher */}
           <div
             role="group"
             aria-label="Project layout view"
@@ -199,6 +232,20 @@ export function Projects({
               <List className="w-3.5 h-3.5" />
               <span>List</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('timeline')}
+              aria-pressed={viewMode === 'timeline'}
+              aria-label="Timeline view"
+              className={`h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                viewMode === 'timeline'
+                  ? 'bg-[var(--accent)] text-white'
+                  : 'text-[var(--muted)] hover:text-[var(--navy)]'
+              }`}
+            >
+              <CalendarClock className="w-3.5 h-3.5" />
+              <span>Timeline</span>
+            </button>
           </div>
         </div>
 
@@ -209,10 +256,12 @@ export function Projects({
             aria-label="Filter projects by category"
             className="flex flex-wrap items-center gap-1.5"
           >
-            {CATEGORIES.map((category) => {
+            {([...CATEGORIES, 'Saved'] as (ProjectCategory | 'Saved')[]).map((category) => {
               const count =
                 category === 'All Projects'
                   ? projects.length
+                  : category === 'Saved'
+                  ? bookmarks.length
                   : projects.filter((p) => p.category === category).length;
               const isActive = activeCategory === category;
 
@@ -237,7 +286,10 @@ export function Projects({
                       className="absolute inset-0 rounded-full bg-[var(--accent)] shadow-[0_8px_18px_-10px_rgba(var(--accent-rgb),0.6)]"
                     />
                   )}
-                  <span className="relative z-10">{category}</span>
+                  <span className="relative z-10 inline-flex items-center gap-1">
+                    {category === 'Saved' && <Bookmark className="w-3 h-3" />}
+                    <span>{category}</span>
+                  </span>
                   <span
                     className={`relative z-10 ml-1.5 font-mono tabular-nums text-[11px] ${
                       isActive ? 'text-white/80' : 'text-[var(--muted)] opacity-75'
@@ -366,6 +418,104 @@ export function Projects({
                   Reset Filters
                 </button>
               )}
+            </motion.div>
+          ) : viewMode === 'timeline' ? (
+            <motion.div
+              key={`timeline-${activeCategory}-${normalizedQuery}`}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
+              className="space-y-6 pl-4 sm:pl-6 border-l-2 border-[var(--line)]"
+            >
+              {timelineGroups.map(([year, items]) => (
+                <div key={year} className="space-y-3 relative">
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[23px] sm:-left-[31px] top-1.5 w-3.5 h-3.5 rounded-full bg-[var(--accent)] border-2 border-[var(--cream)]"
+                  />
+                  <h3 className="font-mono text-sm font-bold text-[var(--accent-ink)] tracking-wider">
+                    {year}
+                    <span className="ml-2 text-xs font-normal text-[var(--muted)]">
+                      {items.length} project{items.length > 1 ? 's' : ''}
+                    </span>
+                  </h3>
+                  <div className="space-y-3">
+                    {items.map((project) => {
+                      const saved = bookmarks.includes(project.id);
+                      const pinned = compareIds.includes(project.id);
+                      return (
+                        <div
+                          key={project.id}
+                          className="bento-card bento-card-interactive p-4 flex flex-col sm:flex-row sm:items-center gap-4"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => onOpenProject(project.id, visibleIds)}
+                            className="w-full sm:w-36 aspect-[16/9] rounded-[12px] overflow-hidden border border-[var(--line)] shrink-0 cursor-pointer"
+                          >
+                            <InteractiveGameCover
+                              projectId={project.id}
+                              src={project.image}
+                              alt={project.imageAlt}
+                              fallbackTitle={project.title}
+                              variant="reel"
+                              ambientBackdrop={!isWebCategory(project.category)}
+                            />
+                          </button>
+                          <div className="flex-1 min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                              <span className="text-[var(--accent-ink)]">{project.category}</span>
+                              <span aria-hidden="true">·</span>
+                              <StatusIndicator status={project.status} />
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => onOpenProject(project.id, visibleIds)}
+                              className="text-left text-base font-bold text-[var(--navy)] hover:text-[var(--accent-ink)] cursor-pointer"
+                            >
+                              {project.title}
+                            </button>
+                            <p className="text-xs text-[var(--muted)] line-clamp-2">{project.summary}</p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {onToggleBookmark && (
+                              <button
+                                type="button"
+                                onClick={() => onToggleBookmark(project.id)}
+                                aria-pressed={saved}
+                                title={saved ? 'Saved' : 'Save'}
+                                className={`w-8 h-8 rounded-full border grid place-items-center cursor-pointer transition-colors ${
+                                  saved
+                                    ? 'bg-[var(--accent)]/15 border-[var(--accent)] text-[var(--accent-ink)]'
+                                    : 'bg-[var(--cream)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--navy)]'
+                                }`}
+                              >
+                                <Bookmark className={`w-3.5 h-3.5 ${saved ? 'fill-current' : ''}`} />
+                              </button>
+                            )}
+                            {onToggleCompare && (
+                              <button
+                                type="button"
+                                onClick={() => onToggleCompare(project.id)}
+                                aria-pressed={pinned}
+                                title={pinned ? 'Pinned for compare' : 'Compare'}
+                                className={`w-8 h-8 rounded-full border grid place-items-center cursor-pointer transition-colors ${
+                                  pinned
+                                    ? 'bg-[var(--navy)] border-[var(--navy)] text-[var(--cream)]'
+                                    : 'bg-[var(--cream)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--navy)]'
+                                }`}
+                              >
+                                <GitCompare className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </motion.div>
           ) : viewMode === 'list' ? (
             <motion.div
@@ -528,15 +678,49 @@ export function Projects({
                       </div>
                     )}
 
-                    <motion.button
-                      whileTap={{ scale: 0.96 }}
-                      type="button"
-                      onClick={() => onOpenProject(featuredProject.id, visibleIds)}
-                      className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--accent)] text-white text-xs font-semibold hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
-                    >
-                      <span>View details</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </motion.button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <motion.button
+                        whileTap={{ scale: 0.96 }}
+                        type="button"
+                        onClick={() => onOpenProject(featuredProject.id, visibleIds)}
+                        className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--accent)] text-white text-xs font-semibold hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
+                      >
+                        <span>View details</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </motion.button>
+                      {onToggleBookmark && (
+                        <button
+                          type="button"
+                          onClick={() => onToggleBookmark(featuredProject.id)}
+                          aria-pressed={bookmarks.includes(featuredProject.id)}
+                          className={`min-h-[40px] px-3.5 py-2 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
+                            bookmarks.includes(featuredProject.id)
+                              ? 'bg-[var(--accent)]/12 border-[var(--accent)] text-[var(--accent-ink)]'
+                              : 'bg-[var(--cream)] border-[var(--line)] text-[var(--navy)] hover:border-[var(--line-strong)]'
+                          }`}
+                        >
+                          <Bookmark
+                            className={`w-3.5 h-3.5 ${bookmarks.includes(featuredProject.id) ? 'fill-current' : ''}`}
+                          />
+                          <span>{bookmarks.includes(featuredProject.id) ? 'Saved' : 'Save'}</span>
+                        </button>
+                      )}
+                      {onToggleCompare && (
+                        <button
+                          type="button"
+                          onClick={() => onToggleCompare(featuredProject.id)}
+                          aria-pressed={compareIds.includes(featuredProject.id)}
+                          className={`min-h-[40px] px-3.5 py-2 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
+                            compareIds.includes(featuredProject.id)
+                              ? 'bg-[var(--navy)] border-[var(--navy)] text-[var(--cream)]'
+                              : 'bg-[var(--cream)] border-[var(--line)] text-[var(--navy)] hover:border-[var(--line-strong)]'
+                          }`}
+                        >
+                          <GitCompare className="w-3.5 h-3.5" />
+                          <span>{compareIds.includes(featuredProject.id) ? 'Pinned' : 'Compare'}</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </article>
               )}
@@ -622,9 +806,42 @@ export function Projects({
 
                         <div className="mt-auto pt-2.5 border-t border-[var(--line)] flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--muted)]">
                           <span className="truncate">
-                            {project.technologies.slice(0, 3).join(' · ')}
+                            {project.technologies.slice(0, 2).join(' · ')}
                           </span>
-                          <StatusIndicator status={project.status} />
+                          <div className="flex items-center gap-1 shrink-0">
+                            {onToggleBookmark && (
+                              <button
+                                type="button"
+                                onClick={() => onToggleBookmark(project.id)}
+                                aria-pressed={bookmarks.includes(project.id)}
+                                title={bookmarks.includes(project.id) ? 'Saved' : 'Save to shortlist'}
+                                className={`w-7 h-7 rounded-full border grid place-items-center cursor-pointer transition-colors ${
+                                  bookmarks.includes(project.id)
+                                    ? 'bg-[var(--accent)]/15 border-[var(--accent)] text-[var(--accent-ink)]'
+                                    : 'bg-[var(--cream)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--navy)]'
+                                }`}
+                              >
+                                <Bookmark
+                                  className={`w-3 h-3 ${bookmarks.includes(project.id) ? 'fill-current' : ''}`}
+                                />
+                              </button>
+                            )}
+                            {onToggleCompare && (
+                              <button
+                                type="button"
+                                onClick={() => onToggleCompare(project.id)}
+                                aria-pressed={compareIds.includes(project.id)}
+                                title={compareIds.includes(project.id) ? 'Pinned for compare' : 'Pin to compare'}
+                                className={`w-7 h-7 rounded-full border grid place-items-center cursor-pointer transition-colors ${
+                                  compareIds.includes(project.id)
+                                    ? 'bg-[var(--navy)] border-[var(--navy)] text-[var(--cream)]'
+                                    : 'bg-[var(--cream)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--navy)]'
+                                }`}
+                              >
+                                <GitCompare className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </motion.article>
@@ -635,6 +852,48 @@ export function Projects({
           )}
         </AnimatePresence>
       )}
+
+      {/* Floating Compare Bar */}
+      <AnimatePresence>
+        {compareIds.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 px-4 py-2.5 rounded-full bg-[var(--navy)] text-[var(--cream)] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.5)] border border-white/15 flex items-center gap-3 text-xs"
+          >
+            <GitCompare className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+            <span className="font-medium whitespace-nowrap">
+              {compareIds.length} / 2 selected
+            </span>
+            <button
+              type="button"
+              onClick={() => setCompareOpen(true)}
+              className="px-3 py-1 rounded-full bg-[var(--accent)] text-white font-semibold hover:bg-[var(--accent-hover)] cursor-pointer whitespace-nowrap"
+            >
+              Compare
+            </button>
+            {onClearCompare && (
+              <button
+                type="button"
+                onClick={onClearCompare}
+                aria-label="Clear comparison"
+                className="w-6 h-6 rounded-full grid place-items-center hover:bg-white/15 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <ProjectCompareDrawer
+        open={compareOpen}
+        projects={comparedProjects}
+        onClose={() => setCompareOpen(false)}
+        onRemove={(id) => onToggleCompare?.(id)}
+        onOpenProject={(id) => onOpenProject(id, visibleIds)}
+      />
     </section>
   );
 }

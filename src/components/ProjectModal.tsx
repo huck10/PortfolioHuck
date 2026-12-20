@@ -3,9 +3,11 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
+  Bookmark,
   Code2,
   Film,
   Image as ImageIcon,
+  Maximize2,
   Pause,
   Play,
   X,
@@ -15,6 +17,8 @@ import { ProjectItem, ProjectMediaItem } from '../data/portfolio';
 import { MediaFrame } from './MediaFrame';
 import { InteractiveGameCover } from './InteractiveGameCover';
 import { StatusIndicator } from './StatusIndicator';
+import { ImageLightbox } from './ImageLightbox';
+import { PropViewer3D } from './PropViewer3D';
 
 interface ProjectModalProps {
   project: ProjectItem | null;
@@ -22,6 +26,8 @@ interface ProjectModalProps {
   onNavigate: (direction: 'prev' | 'next') => void;
   onNavigateHash?: (hash: string) => void;
   hasMultiple: boolean;
+  isBookmarked?: boolean;
+  onToggleBookmark?: (projectId: string) => void;
 }
 
 export function ProjectModal({
@@ -30,12 +36,15 @@ export function ProjectModal({
   onNavigate,
   onNavigateHash,
   hasMultiple,
+  isBookmarked = false,
+  onToggleBookmark,
 }: ProjectModalProps) {
-  const [activeTab, setActiveTab] = useState<'overview' | 'contributions' | 'architecture'>(
-    'overview'
-  );
+  const [activeTab, setActiveTab] = useState<
+    'overview' | 'contributions' | 'architecture' | 'breakdown'
+  >('overview');
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [previewPlaying, setPreviewPlaying] = useState(true);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const shouldReduceMotion = useReducedMotion();
@@ -44,6 +53,7 @@ export function ProjectModal({
     setActiveTab('overview');
     setActiveMediaIndex(0);
     setPreviewPlaying(true);
+    setLightboxIndex(null);
   }, [project?.id]);
 
   const isOpen = Boolean(project);
@@ -65,7 +75,7 @@ export function ProjectModal({
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || lightboxIndex !== null) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowLeft' && hasMultiple) onNavigate('prev');
@@ -73,7 +83,7 @@ export function ProjectModal({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose, onNavigate, hasMultiple]);
+  }, [isOpen, lightboxIndex, onClose, onNavigate, hasMultiple]);
 
   const galleryItems: ProjectMediaItem[] = project?.gallery?.length
     ? project.gallery
@@ -143,6 +153,22 @@ export function ProjectModal({
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
+                {onToggleBookmark && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleBookmark(project.id)}
+                    aria-pressed={isBookmarked}
+                    aria-label={isBookmarked ? 'Remove bookmark' : 'Save to shortlist'}
+                    title={isBookmarked ? 'Saved in shortlist' : 'Save to shortlist'}
+                    className={`w-9 h-9 rounded-full inline-flex items-center justify-center border cursor-pointer transition-colors ${
+                      isBookmarked
+                        ? 'bg-[var(--accent)]/15 border-[var(--accent)] text-[var(--accent-ink)]'
+                        : 'bg-[var(--cream)] border-[var(--line)] text-[var(--navy)] hover:border-[var(--line-strong)]'
+                    }`}
+                  >
+                    <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`} />
+                  </button>
+                )}
                 {hasMultiple && (
                   <>
                     <button
@@ -248,6 +274,19 @@ export function ProjectModal({
                           )}
                         </motion.div>
                       </AnimatePresence>
+                    {!(isPreviewSlide && project.videoUrl) && (
+                      <button
+                        type="button"
+                        onClick={() => setLightboxIndex(activeMediaIndex)}
+                        aria-label="Open fullscreen image zoom"
+                        title="Fullscreen zoom"
+                        className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-black/68 hover:bg-[var(--accent)] text-white text-[11px] font-medium border border-white/20 transition-colors cursor-pointer"
+                      >
+                        <Maximize2 className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Zoom</span>
+                      </button>
+                    )}
+
                     </div>
 
                     {!(isPreviewSlide && project.videoUrl) && (
@@ -255,25 +294,35 @@ export function ProjectModal({
                         <p className="text-xs font-medium text-[var(--navy)] truncate">
                           {activeMedia.caption}
                         </p>
-                        {isPreviewSlide && (
+                        <div className="flex items-center gap-2">
+                          {isPreviewSlide && (
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPlaying((p) => !p)}
+                              className="min-h-[30px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--white)] border border-[var(--line)] text-xs font-medium text-[var(--navy)] hover:border-[var(--line-strong)] cursor-pointer"
+                            >
+                              {previewPlaying ? (
+                                <>
+                                  <Pause className="w-3 h-3 text-[var(--accent-ink)]" />
+                                  <span>Pause</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Play className="w-3 h-3 text-[var(--accent-ink)]" />
+                                  <span>Play</span>
+                                </>
+                              )}
+                            </button>
+                          )}
                           <button
                             type="button"
-                            onClick={() => setPreviewPlaying((p) => !p)}
+                            onClick={() => setLightboxIndex(activeMediaIndex)}
                             className="min-h-[30px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--white)] border border-[var(--line)] text-xs font-medium text-[var(--navy)] hover:border-[var(--line-strong)] cursor-pointer"
                           >
-                            {previewPlaying ? (
-                              <>
-                                <Pause className="w-3 h-3 text-[var(--accent-ink)]" />
-                                <span>Pause</span>
-                              </>
-                            ) : (
-                              <>
-                                <Play className="w-3 h-3 text-[var(--accent-ink)]" />
-                                <span>Play</span>
-                              </>
-                            )}
+                            <Maximize2 className="w-3 h-3 text-[var(--accent-ink)]" />
+                            <span>Fullscreen</span>
                           </button>
-                        )}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -337,6 +386,7 @@ export function ProjectModal({
                       { id: 'overview', label: 'Overview' },
                       { id: 'contributions', label: 'Role & Work' },
                       { id: 'architecture', label: 'Stack & Notes' },
+                      { id: 'breakdown', label: project.id === 'daldal' ? 'Breakdown & 3D Props' : 'Breakdown' },
                     ] as const
                   ).map((tab) => (
                     <button
@@ -480,6 +530,67 @@ export function ProjectModal({
                 </div>
               )}
 
+              {activeTab === 'breakdown' && (
+                <div className="space-y-6">
+                  {project.id === 'daldal' && (
+                    <div className="space-y-2.5">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <h3 className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent-ink)]">
+                          Interactive 3D Prop Viewer
+                        </h3>
+                        <span className="font-mono text-[11px] text-[var(--muted)]">
+                          Drag to rotate · Lit / Clay / Wireframe
+                        </span>
+                      </div>
+                      <PropViewer3D />
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="p-4 rounded-[16px] bg-[var(--cream)] border border-[var(--line)] space-y-2">
+                      <p className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--accent-ink)]">
+                        01 · Problem &amp; Goal
+                      </p>
+                      <p className="text-xs leading-relaxed text-[var(--navy)]">
+                        {project.challenge}
+                      </p>
+                    </div>
+                    <div className="p-4 rounded-[16px] bg-[var(--cream)] border border-[var(--line)] space-y-2">
+                      <p className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--accent-ink)]">
+                        02 · System Design
+                      </p>
+                      <p className="text-xs leading-relaxed text-[var(--muted)]">
+                        {project.architecture[0] ?? project.summary}
+                      </p>
+                    </div>
+                    <div className="p-4 rounded-[16px] bg-[var(--cream)] border border-[var(--line)] space-y-2">
+                      <p className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--accent-ink)]">
+                        03 · Outcome
+                      </p>
+                      <p className="text-xs leading-relaxed text-[var(--navy)]">
+                        {project.statusNote}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <h3 className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent-ink)]">
+                      Key Deliverables &amp; Milestones
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      {project.deliverables.map((item) => (
+                        <span
+                          key={item}
+                          className="px-3 py-1.5 rounded-full bg-[var(--cream)] border border-[var(--line)] text-xs font-medium text-[var(--navy)]"
+                        >
+                          {item}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="pt-5 border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-4">
                 <p className="font-mono text-[11px] text-[var(--muted)]">
                   {project.technologies.join(' · ')}
@@ -522,6 +633,13 @@ export function ProjectModal({
               </div>
             </div>
           </motion.div>
+          <ImageLightbox
+            items={galleryItems}
+            index={lightboxIndex}
+            onClose={() => setLightboxIndex(null)}
+            onChangeIndex={setLightboxIndex}
+            projectTitle={project.title}
+          />
         </motion.div>
       )}
     </AnimatePresence>

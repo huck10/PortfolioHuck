@@ -203,7 +203,7 @@ export function BentoHome({
                 <span>3D Blockout Diorama</span>
               </p>
               <p className="text-xs text-[var(--muted)] mt-0.5">
-                Orbit 360°, switch Lit / Clay / Wireframe &amp; Day / Sunset / Night
+                Porta Mariae → Plaza Barlin · Orbit, Sound SFX, Lit / Wireframe
               </p>
             </div>
             <span className="text-xs font-semibold text-[var(--accent-ink)] shrink-0">

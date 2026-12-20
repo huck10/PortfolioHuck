@@ -634,8 +634,7 @@ VALUES
   'Game Development',
   '/assets/aistudio/Screenshot_2026-12-20-04-31-30-954_com.HuckStudip.Trapiko_0254a8d8.jpg',
   '[
-    {"id":"trapiko-cover","src":"/assets/aistudio/Screenshot_2026-12-20-04-31-30-954_com.HuckStudip.Trapiko_0254a8d8.jpg","alt":"Trapiko title splash screen reading A traffic simulator with Click anywhere to continue","caption":"Title Splash Screen — Trapiko","kind":"cover"},
-    {"id":"trapiko-menu","src":"/assets/aistudio/Screenshot_2026-12-20-04-31-40-286_com.HuckStudip.Trapiko_dfe8b24d.jpg","alt":"Trapiko main menu framed by two vertical road lanes showing Play, Credits, Quit, and v1.0","caption":"Main Menu — Trapiko (v1.0)","kind":"screenshot"},
+    {"id":"trapiko-title","src":"/assets/aistudio/Screenshot_2026-12-20-04-31-30-954_com.HuckStudip.Trapiko_0254a8d8.jpg","alt":"Trapiko title screen displaying TRAPIKO: A traffic simulator on a grassy green backdrop","caption":"Title Screen — Trapiko","kind":"cover"},
     {"id":"trapiko-flow-start","src":"/assets/aistudio/Screenshot_2026-12-20-04-31-52-521_com.HuckStudip.Trapiko_c10e05a9.jpg","alt":"Trapiko gameplay showing a white van and blue pickup approaching three red stop signals at intersecting roads","caption":"Intersecting Roads & Stop Signals","kind":"screenshot"},
     {"id":"trapiko-stop-control","src":"/assets/aistudio/Screenshot_2026-12-20-04-31-59-433_com.HuckStudip.Trapiko_2427b6b8.jpg","alt":"Trapiko gameplay with a white van held at a red signal while a black sports car crosses the diagonal road","caption":"Timing Safe Stops — Score 3","kind":"screenshot"},
     {"id":"trapiko-busy-junction","src":"/assets/aistudio/Screenshot_2026-12-20-04-32-02-686_com.HuckStudip.Trapiko_a0084487.jpg","alt":"Trapiko gameplay featuring two yellow taxis, a white van, and a striped sports car held across three red signals","caption":"Multi-Vehicle Intersection Control","kind":"screenshot"},

@@ -14,7 +14,10 @@ import {
   Moon,
   Search,
   Sun,
+  Terminal,
   User,
+  Volume2,
+  VolumeX,
   Wrench,
   X,
 } from 'lucide-react';
@@ -38,6 +41,9 @@ interface ProfileRailProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onOpenSearch: () => void;
+  onOpenTerminal?: () => void;
+  sfxEnabled?: boolean;
+  onToggleSfx?: () => void;
   onCopyEmail: () => void;
   emailCopied: boolean;
 }
@@ -96,6 +102,9 @@ export function ProfileRail({
   theme,
   onToggleTheme,
   onOpenSearch,
+  onOpenTerminal,
+  sfxEnabled = false,
+  onToggleSfx,
   onCopyEmail,
   emailCopied,
 }: ProfileRailProps) {
@@ -232,6 +241,40 @@ export function ProfileRail({
           >
             <FileText className="w-[17px] h-[17px]" />
           </motion.a>
+        )}
+      </div>
+
+      {/* Quick Utility Row: Search + Dev Terminal + UI SFX */}
+      <div className="mt-3 flex items-center gap-1.5 w-full">
+        {onToggleSfx && (
+          <button
+            type="button"
+            onClick={onToggleSfx}
+            aria-pressed={sfxEnabled}
+            title={sfxEnabled ? 'Mute UI sound effects' : 'Enable subtle UI sound effects'}
+            className={`flex-1 h-8 px-2.5 rounded-full inline-flex items-center justify-center gap-1.5 text-[11px] font-medium border transition-colors cursor-pointer ${
+              sfxEnabled
+                ? 'bg-[var(--accent)]/12 text-[var(--accent-ink)] border-[var(--accent)]/40'
+                : 'bg-[var(--white)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--navy)]'
+            }`}
+          >
+            {sfxEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+            <span>{sfxEnabled ? 'SFX On' : 'SFX Off'}</span>
+          </button>
+        )}
+        {onOpenTerminal && (
+          <button
+            type="button"
+            onClick={() => {
+              setDrawerOpen(false);
+              onOpenTerminal();
+            }}
+            title="Open Dev Terminal (~)"
+            className="flex-1 h-8 px-2.5 rounded-full inline-flex items-center justify-center gap-1.5 text-[11px] font-mono bg-[var(--white)] text-[var(--muted)] border border-[var(--line)] hover:text-[var(--navy)] hover:border-[var(--line-strong)] transition-colors cursor-pointer"
+          >
+            <Terminal className="w-3.5 h-3.5 text-[var(--accent-ink)]" />
+            <span>~/term</span>
+          </button>
         )}
       </div>
 

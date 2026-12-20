@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Award,
+  Bookmark,
   Box,
   Check,
+  Clock,
   Copy,
   FileText,
   FolderKanban,
@@ -12,6 +14,7 @@ import {
   Moon,
   Search,
   Sun,
+  Terminal,
   User,
   Wrench,
   X,
@@ -21,19 +24,24 @@ import { usePortfolio } from '../context/PortfolioContext';
 import type { ThemeMode } from '../hooks/useTheme';
 import type { PageId } from './ProfileRail';
 
+type PaletteFilter = 'all' | 'game' | 'web' | 'live' | 'saved';
+
 interface CommandPaletteProps {
   open: boolean;
   onClose: () => void;
   onNavigate: (page: PageId) => void;
   onOpenProject: (projectId: string) => void;
+  onOpenTerminal: () => void;
   onCopyEmail: () => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
+  recentIds: string[];
+  bookmarks: string[];
 }
 
 interface CommandItem {
   id: string;
-  group: 'Pages' | 'Projects' | 'Quick Actions';
+  group: 'Recent' | 'Pages' | 'Projects' | 'Quick Actions';
   label: string;
   subtitle?: string;
   keywords: string;
@@ -46,12 +54,16 @@ export function CommandPalette({
   onClose,
   onNavigate,
   onOpenProject,
+  onOpenTerminal,
   onCopyEmail,
   theme,
   onToggleTheme,
+  recentIds,
+  bookmarks,
 }: CommandPaletteProps) {
   const { data } = usePortfolio();
   const [query, setQuery] = useState('');
+  const [filterMode, setFilterMode] = useState<PaletteFilter>('all');
   const [activeIndex, setActiveIndex] = useState(0);
   const [justCopied, setJustCopied] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -59,6 +71,7 @@ export function CommandPalette({
   useEffect(() => {
     if (!open) return;
     setQuery('');
+    setFilterMode('all');
     setActiveIndex(0);
     setJustCopied(false);
     const timer = window.setTimeout(() => inputRef.current?.focus(), 20);
@@ -66,24 +79,57 @@ export function CommandPalette({
   }, [open]);
 
   const allItems = useMemo<CommandItem[]>(() => {
+    const recents: CommandItem[] = recentIds
+      .map((id) => data.projects.find((p) => p.id === id))
+      .filter((p): p is NonNullable<typeof p> => Boolean(p))
+      .slice(0, 4)
+      .map((p) => ({
+        id: `recent-${p.id}`,
+        group: 'Recent',
+        label: p.title,
+        subtitle: `Recently viewed · ${p.category}`,
+        keywords: [p.title, p.category, p.year, ...p.technologies].join(' ').toLowerCase(),
+        icon: Clock,
+        action: () => {
+          onOpenProject(p.id);
+          onClose();
+        },
+      }));
+
     const pages: CommandItem[] = [
       { id: 'pg-home', group: 'Pages', label: 'Home', subtitle: 'Bento dashboard overview', keywords: 'home dashboard main overview', icon: Home, action: () => { onNavigate('home'); onClose(); } },
       { id: 'pg-projects', group: 'Pages', label: 'Projects', subtitle: `${data.projects.length} games & web builds`, keywords: 'projects games web unity work', icon: FolderKanban, action: () => { onNavigate('projects'); onClose(); } },
-      { id: 'pg-diorama', group: 'Pages', label: '3D Diorama', subtitle: 'Barlin Corner interactive viewport', keywords: '3d diorama threejs barlin maya unity', icon: Box, action: () => { onNavigate('diorama'); onClose(); } },
+      { id: 'pg-diorama', group: 'Pages', label: '3D Diorama', subtitle: 'Barlin Street, Get Iced & My SignPal', keywords: '3d diorama threejs barlin porta mariae cathedral plaza statue', icon: Box, action: () => { onNavigate('diorama'); onClose(); } },
       { id: 'pg-skills', group: 'Pages', label: 'Skills & Tools', subtitle: `${data.skills.length} technical disciplines`, keywords: 'skills tools stack languages', icon: Wrench, action: () => { onNavigate('skills'); onClose(); } },
       { id: 'pg-about', group: 'Pages', label: 'About', subtitle: 'Bio, education & focus areas', keywords: 'about bio education school', icon: User, action: () => { onNavigate('about'); onClose(); } },
       { id: 'pg-awards', group: 'Pages', label: 'Awards & Timeline', subtitle: `${data.credentials.length} recognition & role entries`, keywords: 'awards timeline experience certificates', icon: Award, action: () => { onNavigate('awards'); onClose(); } },
-      { id: 'pg-resume', group: 'Pages', label: 'Resume Preview', subtitle: 'Embedded PDF viewer & summary', keywords: 'resume cv pdf preview download', icon: FileText, action: () => { onNavigate('resume'); onClose(); } },
-      { id: 'pg-contact', group: 'Pages', label: 'Contact', subtitle: 'Send a message or view links', keywords: 'contact email hire message', icon: MessageSquare, action: () => { onNavigate('contact'); onClose(); } },
+      { id: 'pg-resume', group: 'Pages', label: 'Resume Preview', subtitle: 'Role-filtered CV & PDF viewer', keywords: 'resume cv pdf preview download', icon: FileText, action: () => { onNavigate('resume'); onClose(); } },
+      { id: 'pg-contact', group: 'Pages', label: 'Contact', subtitle: 'Send a message or attach shortlisted work', keywords: 'contact email hire message', icon: MessageSquare, action: () => { onNavigate('contact'); onClose(); } },
     ];
 
-    const projects: CommandItem[] = data.projects.map((p) => ({
+    const matchedProjects = data.projects.filter((p) => {
+      if (filterMode === 'game') {
+        return p.category === 'Game Development' || p.category === 'Self-Commissioned Web Games';
+      }
+      if (filterMode === 'web') {
+        return p.category === 'Web Development' || p.category === 'Self-Commissioned Web Games';
+      }
+      if (filterMode === 'live') {
+        return Boolean(p.links.liveUrl);
+      }
+      if (filterMode === 'saved') {
+        return bookmarks.includes(p.id);
+      }
+      return true;
+    });
+
+    const projects: CommandItem[] = matchedProjects.map((p) => ({
       id: `proj-${p.id}`,
       group: 'Projects',
       label: p.title,
-      subtitle: `${p.category} · ${p.year}`,
+      subtitle: `${p.category} · ${p.year}${bookmarks.includes(p.id) ? ' · Saved' : ''}`,
       keywords: [p.title, p.subtitle, p.category, p.year, ...p.technologies, ...p.keywords].join(' ').toLowerCase(),
-      icon: FolderKanban,
+      icon: bookmarks.includes(p.id) ? Bookmark : FolderKanban,
       action: () => {
         onOpenProject(p.id);
         onClose();
@@ -91,6 +137,18 @@ export function CommandPalette({
     }));
 
     const actions: CommandItem[] = [
+      {
+        id: 'act-terminal',
+        group: 'Quick Actions',
+        label: 'Open Dev Terminal',
+        subtitle: 'Press ~ anywhere for commands & trivia',
+        keywords: 'terminal console shell cli command easter egg secret',
+        icon: Terminal,
+        action: () => {
+          onClose();
+          onOpenTerminal();
+        },
+      },
       {
         id: 'act-theme',
         group: 'Quick Actions',
@@ -118,27 +176,27 @@ export function CommandPalette({
       },
     ];
 
-    if (data.profile.resumeUrl) {
-      actions.push({
-        id: 'act-resume',
-        group: 'Quick Actions',
-        label: 'Open Resume (PDF)',
-        subtitle: 'Opens in a new tab',
-        keywords: 'resume cv pdf download',
-        icon: FileText,
-        action: () => {
-          const a = document.createElement('a');
-          a.href = data.profile.resumeUrl!;
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
-          a.click();
-          onClose();
-        },
-      });
+    if (filterMode !== 'all') {
+      return projects;
     }
-
-    return [...pages, ...actions, ...projects];
-  }, [data.projects, data.skills.length, data.credentials.length, data.profile.email, data.profile.resumeUrl, theme, justCopied, onNavigate, onClose, onOpenProject, onToggleTheme, onCopyEmail]);
+    return [...recents, ...pages, ...actions, ...projects];
+  }, [
+    data.projects,
+    data.skills.length,
+    data.credentials.length,
+    data.profile.email,
+    recentIds,
+    bookmarks,
+    filterMode,
+    theme,
+    justCopied,
+    onNavigate,
+    onClose,
+    onOpenProject,
+    onOpenTerminal,
+    onToggleTheme,
+    onCopyEmail,
+  ]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -153,7 +211,7 @@ export function CommandPalette({
 
   useEffect(() => {
     setActiveIndex(0);
-  }, [query]);
+  }, [query, filterMode]);
 
   useEffect(() => {
     if (!open) return;
@@ -178,7 +236,7 @@ export function CommandPalette({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, filtered, activeIndex, onClose]);
 
-  const groupedOrder: CommandItem['group'][] = ['Pages', 'Quick Actions', 'Projects'];
+  const groupedOrder: CommandItem['group'][] = ['Recent', 'Pages', 'Quick Actions', 'Projects'];
 
   return (
     <AnimatePresence>
@@ -210,7 +268,7 @@ export function CommandPalette({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search pages, projects, skills, or actions..."
+                placeholder="Search pages, projects, skills, or commands..."
                 className="flex-1 bg-transparent text-sm text-[var(--navy)] placeholder:text-[var(--muted)] focus:outline-none"
               />
               <button
@@ -223,11 +281,42 @@ export function CommandPalette({
               </button>
             </div>
 
+            {/* Quick Filter Chips */}
+            <div className="flex flex-wrap items-center gap-1.5 px-4 py-2 border-b border-[var(--line)] bg-[var(--cream)]/50">
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'game', label: 'Game Dev' },
+                  { id: 'web', label: 'Web Dev' },
+                  { id: 'live', label: 'Has Live Link' },
+                  { id: 'saved', label: `Saved (${bookmarks.length})` },
+                ] as { id: PaletteFilter; label: string }[]
+              ).map((chip) => {
+                const active = filterMode === chip.id;
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => setFilterMode(chip.id)}
+                    className={`min-h-[26px] px-2.5 py-0.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                        : 'bg-[var(--paper)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--navy)]'
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Results List */}
-            <div className="max-h-[58vh] overflow-y-auto shell-scroll p-2 space-y-2">
+            <div className="max-h-[54vh] overflow-y-auto shell-scroll p-2 space-y-2">
               {filtered.length === 0 ? (
                 <p className="py-10 text-center text-sm text-[var(--muted)]">
-                  No results for &ldquo;{query}&rdquo;
+                  {filterMode === 'saved'
+                    ? 'No saved projects yet — bookmark any project to shortlist it.'
+                    : `No results for “${query}”`}
                 </p>
               ) : (
                 groupedOrder.map((groupName) => {
@@ -292,6 +381,7 @@ export function CommandPalette({
               <div className="flex items-center gap-3">
                 <span>↑↓ Navigate</span>
                 <span>↵ Open</span>
+                <span>~ Terminal</span>
               </div>
               <span>Esc Close</span>
             </div>

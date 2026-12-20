@@ -1,5 +1,14 @@
-import { FormEvent, useState } from 'react';
-import { AlertCircle, ArrowUpRight, Check, Copy, Loader2, Send } from 'lucide-react';
+import { FormEvent, useEffect, useState } from 'react';
+import {
+  AlertCircle,
+  ArrowUpRight,
+  Bookmark,
+  Check,
+  Clock,
+  Copy,
+  Loader2,
+  Send,
+} from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { submitContactInquiry } from '../lib/portfolioService';
 import { ScrollReveal } from './ScrollReveal';
@@ -11,21 +20,59 @@ interface FieldErrors {
   message?: string;
 }
 
-export function Contact() {
+interface ContactProps {
+  bookmarks?: string[];
+  onToast?: (msg: string) => void;
+}
+
+function useNagaClock() {
+  const compute = () => {
+    const now = new Date();
+    const formatted = new Intl.DateTimeFormat('en-PH', {
+      timeZone: 'Asia/Manila',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    }).format(now);
+    const hour24 = Number(
+      new Intl.DateTimeFormat('en-PH', {
+        timeZone: 'Asia/Manila',
+        hour: 'numeric',
+        hour12: false,
+      }).format(now)
+    );
+    const online = hour24 >= 9 && hour24 < 22;
+    return { formatted, online, label: online ? 'Likely online now' : 'Outside daytime hours' };
+  };
+  const [clock, setClock] = useState(compute);
+  useEffect(() => {
+    const id = window.setInterval(() => setClock(compute()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
+  return clock;
+}
+
+const TIMELINES = ['Immediate / ASAP', 'This Month', 'Next Quarter', 'Flexible'];
+
+export function Contact({ bookmarks = [], onToast }: ContactProps) {
   const { data } = usePortfolio();
   const profile = data.profile;
   const socialLinks = data.socialLinks;
+  const nagaClock = useNagaClock();
 
   const [copied, setCopied] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('');
   const [inquiryType, setInquiryType] = useState('Game Development');
+  const [timeline, setTimeline] = useState('Flexible');
   const [message, setMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formStatus, setFormStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
   const [serverReceiptMessage, setServerReceiptMessage] = useState<string>('');
+
+  const savedProjects = data.projects.filter((p) => bookmarks.includes(p.id));
 
   const handleCopyEmail = async () => {
     try {
@@ -35,6 +82,17 @@ export function Contact() {
     } catch {
       setCopied(false);
     }
+  };
+
+  const handleAttachShortlist = () => {
+    if (savedProjects.length === 0) return;
+    const listText = savedProjects.map((p) => `- ${p.title} (${p.year}, ${p.category})`).join('\n');
+    const block = `\n\nProjects I liked from your portfolio:\n${listText}`;
+    setMessage((prev) => (prev.includes('Projects I liked') ? prev : `${prev.trim()}${block}`.trim()));
+    if (!subject.trim()) {
+      setSubject(`Inquiry referencing ${savedProjects.map((p) => p.title).slice(0, 2).join(', ')}`);
+    }
+    onToast?.(`Attached ${savedProjects.length} shortlisted project(s)`);
   };
 
   const validateForm = (): FieldErrors => {
@@ -68,7 +126,7 @@ export function Contact() {
         name: name.trim(),
         email: email.trim(),
         subject: subject.trim(),
-        scope: inquiryType,
+        scope: `${inquiryType} · ${timeline}`,
         message: message.trim(),
       });
       setServerReceiptMessage(result.message);
@@ -85,6 +143,7 @@ export function Contact() {
     setName('');
     setEmail('');
     setSubject('');
+    setTimeline('Flexible');
     setMessage('');
     setFieldErrors({});
     setFormStatus('idle');
@@ -97,16 +156,29 @@ export function Contact() {
       id="contact"
       className="w-full max-w-[1260px] mx-auto px-4 sm:px-7 lg:px-9 py-6 sm:py-8 lg:py-9 space-y-6"
     >
-      <ScrollReveal className="space-y-2 max-w-2xl">
-        <p className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent-ink)]">
-          Contact
-        </p>
-        <h2 className="text-[clamp(1.75rem,3vw,2.6rem)] font-bold tracking-[-0.03em] leading-[1.06] text-[var(--navy)]">
-          Get in touch.
-        </h2>
-        <p className="text-[14.5px] sm:text-[15px] text-[var(--muted)] leading-[1.6]">
-          {profile.availability}. Send a message here or reach out directly by email.
-        </p>
+      <ScrollReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-2 max-w-2xl">
+          <p className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent-ink)]">
+            Contact
+          </p>
+          <h2 className="text-[clamp(1.75rem,3vw,2.6rem)] font-bold tracking-[-0.03em] leading-[1.06] text-[var(--navy)]">
+            Get in touch.
+          </h2>
+          <p className="text-[14.5px] sm:text-[15px] text-[var(--muted)] leading-[1.6]">
+            {profile.availability}. Send a structured brief below or reach out directly by email.
+          </p>
+        </div>
+
+        <div className="self-start sm:self-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[var(--paper)] border border-[var(--line)] text-xs font-mono shrink-0">
+          <Clock className="w-3.5 h-3.5 text-[var(--accent-ink)]" />
+          <span className="tabular-nums font-semibold text-[var(--navy)]">
+            {nagaClock.formatted} PHT
+          </span>
+          <span className="text-[var(--muted)]">·</span>
+          <span className={nagaClock.online ? 'text-[var(--success)]' : 'text-[var(--muted)]'}>
+            {nagaClock.label}
+          </span>
+        </div>
       </ScrollReveal>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -218,8 +290,18 @@ export function Contact() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} noValidate className="space-y-5">
-                <div className="pb-3 border-b border-[var(--line)]">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--line)]">
                   <h3 className="text-lg font-bold text-[var(--navy)]">Send a message</h3>
+                  {savedProjects.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleAttachShortlist}
+                      className="min-h-[32px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--accent)]/12 border border-[var(--accent)]/35 text-[var(--accent-ink)] text-xs font-semibold hover:bg-[var(--accent)]/20 transition-colors cursor-pointer"
+                    >
+                      <Bookmark className="w-3.5 h-3.5" />
+                      <span>Attach Shortlist ({savedProjects.length})</span>
+                    </button>
+                  )}
                 </div>
 
                 {formStatus === 'error' && statusBanner && (
@@ -297,28 +379,53 @@ export function Contact() {
                   )}
                 </div>
 
-                <div className="space-y-2">
-                  <span className="block text-xs font-semibold text-[var(--navy)]">Topic</span>
-                  <div className="flex flex-wrap gap-2">
-                    {['Game Development', 'Web & Interactive', '3D Modelling', 'General'].map(
-                      (scope) => {
-                        const active = inquiryType === scope;
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-[var(--navy)]">Topic</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {['Game Development', 'Web & Interactive', '3D Modelling', 'General'].map(
+                        (scope) => {
+                          const active = inquiryType === scope;
+                          return (
+                            <button
+                              key={scope}
+                              type="button"
+                              onClick={() => setInquiryType(scope)}
+                              className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                                active
+                                  ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                                  : 'bg-[var(--cream)] text-[var(--muted)] border-[var(--line)] hover:border-[var(--line-strong)] hover:text-[var(--navy)]'
+                              }`}
+                            >
+                              {scope}
+                            </button>
+                          );
+                        }
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-[var(--navy)]">Timeline</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {TIMELINES.map((t) => {
+                        const active = timeline === t;
                         return (
                           <button
-                            key={scope}
+                            key={t}
                             type="button"
-                            onClick={() => setInquiryType(scope)}
-                            className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                            onClick={() => setTimeline(t)}
+                            className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
                               active
-                                ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                                ? 'bg-[var(--navy)] text-[var(--cream)] border-[var(--navy)]'
                                 : 'bg-[var(--cream)] text-[var(--muted)] border-[var(--line)] hover:border-[var(--line-strong)] hover:text-[var(--navy)]'
                             }`}
                           >
-                            {scope}
+                            {t}
                           </button>
                         );
-                      }
-                    )}
+                      })}
+                    </div>
                   </div>
                 </div>
 

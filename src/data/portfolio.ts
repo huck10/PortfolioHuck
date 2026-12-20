@@ -1079,22 +1079,15 @@ export const PROJECTS: ProjectItem[] = [
     ],
     deliverables: ['Traffic Control Gameplay', 'Multi-Lane Intersections', 'Android Mobile Build (v1.0)'],
     image: '/assets/aistudio/Screenshot_2026-12-20-04-31-30-954_com.HuckStudip.Trapiko_0254a8d8.jpg',
-    imageAlt: 'Trapiko title splash screen reading A traffic simulator with Click anywhere to continue',
+    imageAlt: 'Trapiko title screen displaying TRAPIKO: A traffic simulator on a grassy green backdrop',
     aspect: '16:9',
     gallery: [
       {
-        id: 'trapiko-cover',
+        id: 'trapiko-title',
         src: '/assets/aistudio/Screenshot_2026-12-20-04-31-30-954_com.HuckStudip.Trapiko_0254a8d8.jpg',
-        alt: 'Trapiko title splash screen reading A traffic simulator with Click anywhere to continue',
-        caption: 'Title Splash Screen — Trapiko',
+        alt: 'Trapiko title screen displaying TRAPIKO: A traffic simulator on a grassy green backdrop',
+        caption: 'Title Screen — Trapiko',
         kind: 'cover',
-      },
-      {
-        id: 'trapiko-menu',
-        src: '/assets/aistudio/Screenshot_2026-12-20-04-31-40-286_com.HuckStudip.Trapiko_dfe8b24d.jpg',
-        alt: 'Trapiko main menu framed by two vertical road lanes showing Play, Credits, Quit, and v1.0',
-        caption: 'Main Menu — Trapiko (v1.0)',
-        kind: 'screenshot',
       },
       {
         id: 'trapiko-flow-start',
