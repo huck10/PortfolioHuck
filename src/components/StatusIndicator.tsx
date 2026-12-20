@@ -1,15 +1,15 @@
 import { ProjectStatus } from '../data/portfolio';
 
 const STATUS_DOT_STYLES: Record<ProjectStatus, string> = {
-  Completed: 'bg-[#4ADE80]',
-  'In Development': 'bg-[#E5A93C]',
-  Concept: 'bg-[#94A3B8]',
+  Completed: 'bg-[var(--success)]',
+  'In Development': 'bg-[var(--accent)]',
+  Concept: 'bg-[var(--muted)]',
 };
 
 const STATUS_TEXT_STYLES: Record<ProjectStatus, string> = {
-  Completed: 'text-[#A7F3D0]',
-  'In Development': 'text-[#E5A93C]',
-  Concept: 'text-[#CBD5E1]',
+  Completed: 'text-[var(--success)]',
+  'In Development': 'text-[var(--accent-ink)]',
+  Concept: 'text-[var(--muted)]',
 };
 
 export function StatusIndicator({ status }: { status: ProjectStatus }) {

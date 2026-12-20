@@ -1,54 +1,76 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Fraunces", Georgia, ui-serif, serif;
-  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: "Poppins", system-ui, -apple-system, sans-serif;
+  --font-sans: "Poppins", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
 
-  --color-canvas: #0a0a0b;
-  --color-surface: #121215;
-  --color-surface-elevated: #18181c;
-  --color-ink: #f3f1ed;
-  --color-ink-muted: #a8a49c;
-  --color-ink-subtle: #8a8680;
-  --color-accent: #e5a93c;
-  --color-accent-hover: #f0b84f;
-  --color-hairline: rgba(243, 241, 237, 0.09);
+:root {
+  --cream: #f4f4ed;
+  --paper: #fbfbf7;
+  --white: #ffffff;
+  --navy: #0b1e3f;
+  --navy-ink: #060c1a;
+  --muted: #5a6479;
+  --accent: #0059b3;
+  --accent-hover: #2c84dd;
+  --accent-ink: #0059b3;
+  --on-accent: #ffffff;
+  --ink-rgb: 11, 30, 63;
+  --accent-rgb: 0, 89, 179;
+  --line: rgba(11, 30, 63, 0.12);
+  --line-strong: rgba(11, 30, 63, 0.24);
+  --tint: rgba(11, 30, 63, 0.045);
+  --tint-strong: rgba(11, 30, 63, 0.085);
+  --radius-card: 22px;
+  --shadow-tile: 0 12px 32px -22px rgba(6, 12, 26, 0.28);
+  --shadow-tile-hover: 0 22px 48px -22px rgba(6, 12, 26, 0.34);
+  --success: #1d7a4c;
+  --error: #c93d35;
+}
+
+[data-theme="dark"] {
+  --cream: #12100e;
+  --paper: #1b1815;
+  --white: #24201c;
+  --navy: #f6f2ea;
+  --navy-ink: #0e0c0a;
+  --muted: rgba(246, 242, 234, 0.62);
+  --accent: #2b78c5;
+  --accent-hover: #4f94db;
+  --accent-ink: #64aaf0;
+  --on-accent: #ffffff;
+  --ink-rgb: 246, 242, 234;
+  --accent-rgb: 90, 162, 232;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.2);
+  --tint: rgba(255, 255, 255, 0.045);
+  --tint-strong: rgba(255, 255, 255, 0.09);
+  --shadow-tile: 0 14px 36px -22px rgba(0, 0, 0, 0.72);
+  --shadow-tile-hover: 0 24px 52px -22px rgba(0, 0, 0, 0.84);
+  --success: #4ade80;
+  --error: #f07167;
 }
 
 @layer base {
-  html {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
-    font-family: var(--font-sans);
-    scroll-padding-top: 5.5rem;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  html,
+  body,
+  #root {
+    height: 100%;
   }
 
   body {
-    overflow-x: clip;
-    letter-spacing: 0.004em;
+    font-family: var(--font-display);
+    background-color: var(--cream);
+    color: var(--navy);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-  }
-
-  h1,
-  h2 {
-    font-family: var(--font-display);
-    font-variation-settings: "SOFT" 0, "WONK" 0;
-    text-wrap: balance;
-  }
-
-  h3,
-  h4 {
-    font-family: var(--font-sans);
-    text-wrap: balance;
+    overflow-x: hidden;
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
     *,
     *::before,
     *::after {
@@ -59,48 +81,89 @@
   }
 }
 
-.font-display {
-  font-family: var(--font-display);
-  font-variation-settings: "SOFT" 0, "WONK" 0;
+.bento-card {
+  background-color: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-tile);
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease;
 }
 
-/* Tactile architectural grain overlay (zero pointer interference) */
-.studio-grain {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
-  opacity: 0.032;
+.bento-card-interactive:hover {
+  transform: translateY(-3px);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-tile-hover);
 }
 
-@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html.has-custom-cursor,
-  html.has-custom-cursor body,
-  html.has-custom-cursor a,
-  html.has-custom-cursor button,
-  html.has-custom-cursor [role="tab"],
-  html.has-custom-cursor [role="button"] {
-    cursor: none !important;
+/* Marquee chip track for Home bento daily drivers */
+@keyframes marqueeScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
   }
-
-  html.has-custom-cursor input,
-  html.has-custom-cursor textarea,
-  html.has-custom-cursor select {
-    cursor: text !important;
+  100% {
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
-/* Subtle custom scrollbar matching obsidian palette */
-::-webkit-scrollbar {
-  width: 8px;
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 28s linear infinite;
 }
 
-::-webkit-scrollbar-track {
-  background: #0a0a0b;
+.marquee-wrap:hover .marquee-track {
+  animation-play-state: paused;
 }
 
-::-webkit-scrollbar-thumb {
-  background: #242429;
-  border-radius: 4px;
+@keyframes marqueeScrollSlow {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #36363d;
+.reel-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScrollSlow 34s linear infinite;
+}
+
+.bento-card-interactive:hover .reel-track {
+  animation-play-state: paused;
+}
+
+/* Subtle custom scrollbars for shell panel */
+.shell-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.shell-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.shell-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.shell-scroll::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track,
+  .reel-track {
+    animation: none;
+  }
+  .bento-card-interactive:hover {
+    transform: none;
+  }
 }

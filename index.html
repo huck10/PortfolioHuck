@@ -1,24 +1,37 @@
 <!doctype html>
-<html lang="en" class="dark scroll-smooth">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Karl Christian Balaton — Game &amp; Web Developer</title>
-    <meta name="description" content="Portfolio of Karl Christian Balaton, Game Developer (Unity, C#, C++, 3D Modelling) and Web Architect based in Naga City, Camarines Sur." />
+    <meta name="description" content="Portfolio of Karl Christian Balaton, indie game programmer and web developer (Unity, C#, C++, Autodesk Maya) based in Naga City, Camarines Sur." />
     <meta property="og:title" content="Karl Christian Balaton — Game &amp; Web Developer" />
-    <meta property="og:description" content="Portfolio of Karl Christian Balaton, Game Developer (Unity, C#, C++, 3D Modelling) and Web Architect based in Naga City, Camarines Sur." />
+    <meta property="og:description" content="Portfolio of Karl Christian Balaton, indie game programmer and web developer (Unity, C#, C++, Autodesk Maya) based in Naga City, Camarines Sur." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#F4F4ED" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,SOFT,WONK,wght@0,9..144,0,0,400..600;1,9..144,0,0,400..500&family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Poppins:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        var phone = window.matchMedia('(max-width: 1099px)').matches;
+        var saved = null;
+        try {
+          saved = localStorage.getItem('kb-theme');
+        } catch (e) {}
+        var theme = saved === 'dark' || saved === 'light' ? saved : phone ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+        var bar = document.querySelector('meta[name="theme-color"]');
+        if (bar) bar.setAttribute('content', theme === 'dark' ? '#12100E' : '#F4F4ED');
+      })();
+    </script>
   </head>
-  <body class="bg-[#0A0A0B] text-[#F3F1ED] antialiased selection:bg-[#E5A93C]/30 selection:text-[#F3F1ED]">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

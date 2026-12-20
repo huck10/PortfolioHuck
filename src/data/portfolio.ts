@@ -84,13 +84,13 @@ export interface CredentialItem {
 export const PROFILE = {
   brandName: 'Karl Balaton',
   fullName: 'Karl Christian Balaton',
-  roleTitle: 'Game Developer & Web Architect',
+  roleTitle: 'Game Developer & Web Programmer',
   focusBadge: 'Unity · C# / C++ · Naga City',
-  headline: 'Building tactile multiplayer worlds and responsive web systems.',
+  headline: 'Games in Unity. Websites built to ship.',
   intro:
-    'A game and web development student with hands-on experience building 2D, 3D, and multiplayer games in Unity (C#, C++) as well as responsive websites. Skilled in gameplay programming, web development and design, database integration, UI/UX design, and 3D modelling.',
+    'I am a BS Entertainment and Multimedia Computing student in Naga City who programs 2D, 3D, and local multiplayer games in Unity (C#, C++) and builds responsive web apps. Most of my projects start with gameplay mechanics, level blockouts in Maya, and playtesting.',
   location: 'Naga City, Camarines Sur',
-  availability: 'Seeking internship or entry-level opportunities in game & web development',
+  availability: 'Open to internships and junior roles in game or web development',
   email: 'karlbalaton10@gmail.com',
   phone: '+63 938 285 7358',
   resumeUrl: '/assets/aistudio/Karl-Balaton_CV_Resume_6dac0108.pdf',
@@ -105,8 +105,8 @@ export const PROFILE = {
     { label: 'Current Degree', value: 'BS EMC — Game Development (2023–2027)' },
   ],
   about: {
-    portrait: '/assets/aistudio/MAGAZINE_Z-91_5747e133.jpg',
-    portraitAlt: 'Portrait of Karl Christian Balaton',
+    portrait: '/assets/aistudio/MAGAZINE_Z-91_1_838b02c5.jpg',
+    portraitAlt: 'Monochrome portrait of Karl Christian Balaton',
     portraitCaption: 'Karl Christian Balaton',
     lead:
       'I approach game programming and web architecture with the same core discipline: responsive player feel, clear interface hierarchy, and dependable systems under the hood.',

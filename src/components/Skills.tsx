@@ -3,7 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { SkillItem } from '../data/portfolio';
-import { EDITORIAL_EASE, EDITORIAL_VIEWPORT, ScrollReveal } from './ScrollReveal';
+import { EDITORIAL_EASE, ScrollReveal } from './ScrollReveal';
 
 interface SkillsProps {
   onOpenProject: (projectId: string) => void;
@@ -45,195 +45,167 @@ export function Skills({ onOpenProject }: SkillsProps) {
   const relatedProjects = projects.filter((p) => relatedIds.includes(p.id));
 
   return (
-    <section id="skills" className="py-20 sm:py-24 lg:py-28 border-b border-white/[0.08]">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-          {/* Left sticky editorial overview */}
-          <ScrollReveal className="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
-            <div className="space-y-3">
-              <div className="flex items-baseline gap-3">
-                <span className="font-mono text-xs text-[#8A8680] tabular-nums">03</span>
-                <h2 className="font-display text-3xl sm:text-4xl font-normal tracking-[-0.02em] text-[#F3F1ED]">
-                  Skills &amp; Tooling
-                </h2>
-              </div>
-              <p className="text-[15px] text-[#A8A49C] leading-[1.68]">
-                Disciplines organized by production context rather than arbitrary percentages.
-                Select any category or capability to inspect applied workflows and related builds.
-              </p>
-            </div>
+    <section
+      id="skills"
+      className="w-full max-w-[1260px] mx-auto px-4 sm:px-7 lg:px-9 py-6 sm:py-8 lg:py-9 space-y-6"
+    >
+      <ScrollReveal className="space-y-2 max-w-2xl">
+        <p className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent-ink)]">
+          Toolbox
+        </p>
+        <h2 className="text-[clamp(1.75rem,3vw,2.6rem)] font-bold tracking-[-0.03em] leading-[1.06] text-[var(--navy)]">
+          Skills &amp; Tools
+        </h2>
+        <p className="text-[14.5px] sm:text-[15px] text-[var(--muted)] leading-[1.6]">
+          Click any skill card to see where I applied it across real games and web builds.
+        </p>
+      </ScrollReveal>
 
-            {/* Active discipline / capability spotlight */}
-            <div className="p-6 rounded-xl bg-[#121215] border border-white/[0.09] min-h-[210px] space-y-4">
-              {loading ? (
-                <div className="space-y-3" aria-busy="true" aria-label="Loading skill spotlight">
-                  <div className="h-4 w-28 rounded bg-[#18181C] animate-pulse" />
-                  <div className="h-6 w-48 rounded bg-[#18181C] animate-pulse" />
-                  <div className="h-16 w-full rounded bg-[#18181C] animate-pulse" />
-                </div>
-              ) : activeGroup ? (
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={`${activeGroup.index}-${selectedSkill?.name ?? 'group'}`}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
-                    className="space-y-4"
-                  >
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-mono tabular-nums text-[#E5A93C]">
-                        {activeGroup.index}
-                      </span>
-                      <span className="text-[#8A8680]">
-                        {selectedSkill ? 'Selected Capability' : 'Applied Practice'}
-                      </span>
-                    </div>
-
-                    <div>
-                      <h3 className="font-display text-lg font-semibold text-[#F3F1ED]">
-                        {selectedSkill ? selectedSkill.name : activeGroup.category}
-                      </h3>
-                      <p className="text-sm leading-[1.65] text-[#A8A49C] mt-2">
-                        {selectedSkill ? selectedSkill.context : activeGroup.appliedFocus}
-                      </p>
-                    </div>
-
-                    {relatedProjects.length > 0 && (
-                      <div className="pt-3 border-t border-white/[0.08] space-y-2">
-                        <p className="text-[11px] font-mono uppercase tracking-wider text-[#8A8680]">
-                          Applied In
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {relatedProjects.map((proj) => (
-                            <button
-                              key={proj.id}
-                              type="button"
-                              onClick={() => onOpenProject(proj.id)}
-                              className="min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-[#0A0A0B] border border-white/[0.1] rounded text-[#F3F1ED] hover:border-[#E5A93C] hover:text-[#E5A93C] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A93C]"
-                            >
-                              <span>{proj.title}</span>
-                              <ArrowUpRight className="w-3 h-3 text-[#E5A93C]" />
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </motion.div>
-                </AnimatePresence>
-              ) : (
-                <p className="text-sm text-[#A8A49C]">No skill records found.</p>
-              )}
-            </div>
-          </ScrollReveal>
-
-          {/* Right structured discipline ledger */}
-          <div className="lg:col-span-8 divide-y divide-white/[0.08] border-t border-b border-white/[0.08]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left Sticky Inspector Card */}
+        <ScrollReveal delay={0.05} className="lg:col-span-4 lg:sticky lg:top-6">
+          <div className="bento-card p-5 sm:p-6 min-h-[210px]">
             {loading ? (
-              <div className="py-8 space-y-6" aria-busy="true" aria-label="Loading skills list">
-                {[0, 1, 2].map((i) => (
-                  <div key={i} className="space-y-3">
-                    <div className="h-6 w-56 rounded bg-[#18181C] animate-pulse" />
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="h-20 rounded-lg bg-[#18181C] animate-pulse" />
-                      <div className="h-20 rounded-lg bg-[#18181C] animate-pulse" />
-                    </div>
+              <div className="space-y-3" aria-busy="true">
+                <div className="h-4 w-24 rounded bg-[var(--tint-strong)] animate-pulse" />
+                <div className="h-6 w-44 rounded bg-[var(--tint-strong)] animate-pulse" />
+                <div className="h-14 w-full rounded bg-[var(--tint-strong)] animate-pulse" />
+              </div>
+            ) : activeGroup ? (
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`${activeGroup.index}-${selectedSkill?.name ?? 'group'}`}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16, ease: EDITORIAL_EASE }}
+                  className="space-y-4"
+                >
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent-ink)]">
+                    {selectedSkill ? 'Selected skill' : 'Category focus'}
+                  </p>
+                  <div>
+                    <h3 className="text-lg font-bold text-[var(--navy)]">
+                      {selectedSkill ? selectedSkill.name : activeGroup.category}
+                    </h3>
+                    <p className="text-sm leading-[1.65] text-[var(--muted)] mt-1.5">
+                      {selectedSkill ? selectedSkill.context : activeGroup.appliedFocus}
+                    </p>
                   </div>
-                ))}
-              </div>
-            ) : skillGroups.length === 0 ? (
-              <div className="py-12 text-sm text-[#A8A49C]">
-                No published skills available yet.
-              </div>
-            ) : (
-              skillGroups.map((group, idx) => {
-                const isSelected = group.index === selectedIndex;
-                return (
-                  <motion.div
-                    key={group.index}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={EDITORIAL_VIEWPORT}
-                    transition={{
-                      duration: 0.5,
-                      delay: Math.min(idx * 0.05, 0.2),
-                      ease: EDITORIAL_EASE,
-                    }}
-                    className={`py-7 first:pt-6 last:pb-6 transition-colors duration-200 px-3 -mx-3 rounded-lg ${
-                      isSelected ? 'bg-white/[0.025]' : 'hover:bg-white/[0.015]'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handleSelectGroup(group.index)}
-                      aria-expanded={isSelected}
-                      className="w-full min-h-[44px] py-1 text-left flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A93C] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0B] rounded-sm"
-                    >
-                      <div className="flex items-baseline gap-4">
-                        <span
-                          className={`font-mono tabular-nums text-xs transition-colors ${
-                            isSelected ? 'text-[#E5A93C]' : 'text-[#8A8680]'
-                          }`}
-                        >
-                          {group.index}.
-                        </span>
-                        <h3
-                          className={`font-sans text-lg sm:text-xl font-semibold tracking-[-0.015em] transition-colors ${
-                            isSelected
-                              ? 'text-[#F3F1ED]'
-                              : 'text-[#F3F1ED]/85 group-hover:text-[#E5A93C]'
-                          }`}
-                        >
-                          {group.category}
-                        </h3>
-                      </div>
 
-                      <span className="text-xs text-[#A8A49C] sm:text-right max-w-sm">
-                        {group.summary}
-                      </span>
-                    </button>
-
-                    <div className="mt-5 pl-0 sm:pl-9 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {group.items.map((skill) => {
-                        const isSkillActive =
-                          isSelected && selectedSkill?.name === skill.name;
-                        return (
+                  {relatedProjects.length > 0 && (
+                    <div className="pt-4 border-t border-[var(--line)] space-y-2.5">
+                      <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--muted)]">
+                        Used in
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {relatedProjects.map((proj) => (
                           <button
-                            key={skill.name}
+                            key={proj.id}
                             type="button"
-                            onClick={() => handleSelectSkill(group.index, skill)}
-                            aria-pressed={isSkillActive}
-                            className={`text-left p-3 rounded-lg border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A93C] ${
-                              isSkillActive
-                                ? 'bg-[#18181C] border-[#E5A93C]/60'
-                                : 'bg-transparent border-white/[0.06] hover:border-white/[0.16] hover:bg-white/[0.02]'
-                            }`}
+                            onClick={() => onOpenProject(proj.id)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--cream)] border border-[var(--line)] text-[var(--navy)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)] transition-colors cursor-pointer"
                           >
-                            <div className="flex items-center justify-between gap-2">
-                              <p
-                                className={`text-sm font-medium ${
-                                  isSkillActive ? 'text-[#E5A93C]' : 'text-[#F3F1ED]'
-                                }`}
-                              >
-                                {skill.name}
-                              </p>
-                              <span className="font-mono text-[10px] text-[#8A8680] tabular-nums shrink-0">
-                                {skill.relatedProjectIds.length}{' '}
-                                {skill.relatedProjectIds.length === 1 ? 'work' : 'works'}
-                              </span>
-                            </div>
-                            <p className="text-xs leading-relaxed text-[#A8A49C] mt-1">
-                              {skill.context}
-                            </p>
+                            <span>{proj.title}</span>
+                            <ArrowUpRight className="w-3 h-3" />
                           </button>
-                        );
-                      })}
+                        ))}
+                      </div>
                     </div>
-                  </motion.div>
-                );
-              })
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            ) : (
+              <p className="text-sm text-[var(--muted)]">No skills found.</p>
             )}
           </div>
+        </ScrollReveal>
+
+        {/* Right Skill Discipline Cards */}
+        <div className="lg:col-span-8 space-y-4">
+          {loading ? (
+            <div className="space-y-4" aria-busy="true">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="bento-card p-5 space-y-3">
+                  <div className="h-6 w-48 rounded bg-[var(--tint-strong)] animate-pulse" />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="h-20 rounded-[14px] bg-[var(--tint-strong)] animate-pulse" />
+                    <div className="h-20 rounded-[14px] bg-[var(--tint-strong)] animate-pulse" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            skillGroups.map((group) => {
+              const isSelected = group.index === selectedIndex;
+              return (
+                <div key={group.index} className="bento-card p-5 sm:p-6">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectGroup(group.index)}
+                    aria-expanded={isSelected}
+                    className="w-full text-left flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 group cursor-pointer"
+                  >
+                    <div className="flex items-baseline gap-2.5">
+                      <span className="font-mono text-xs text-[var(--accent-ink)]">
+                        {group.index}
+                      </span>
+                      <h3
+                        className={`text-lg sm:text-xl font-bold tracking-[-0.02em] transition-colors ${
+                          isSelected
+                            ? 'text-[var(--accent-ink)]'
+                            : 'text-[var(--navy)] group-hover:text-[var(--accent-ink)]'
+                        }`}
+                      >
+                        {group.category}
+                      </h3>
+                    </div>
+                    <span className="text-xs text-[var(--muted)] sm:text-right max-w-xs">
+                      {group.summary}
+                    </span>
+                  </button>
+
+                  <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {group.items.map((skill) => {
+                      const isSkillActive = isSelected && selectedSkill?.name === skill.name;
+                      return (
+                        <button
+                          key={skill.name}
+                          type="button"
+                          onClick={() => handleSelectSkill(group.index, skill)}
+                          aria-pressed={isSkillActive}
+                          className={`text-left p-3.5 rounded-[14px] border transition-all cursor-pointer ${
+                            isSkillActive
+                              ? 'bg-[var(--accent)] border-[var(--accent)] text-white shadow-[0_10px_22px_-12px_rgba(var(--accent-rgb),0.65)]'
+                              : 'bg-[var(--cream)] border-[var(--line)] text-[var(--navy)] hover:border-[var(--line-strong)] hover:-translate-y-0.5'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-semibold">{skill.name}</span>
+                            <span
+                              className={`font-mono text-[11px] tabular-nums shrink-0 ${
+                                isSkillActive ? 'text-white/80' : 'text-[var(--muted)]'
+                              }`}
+                            >
+                              {skill.relatedProjectIds.length}{' '}
+                              {skill.relatedProjectIds.length === 1 ? 'build' : 'builds'}
+                            </span>
+                          </div>
+                          <p
+                            className={`text-xs leading-relaxed mt-1 ${
+                              isSkillActive ? 'text-white/85' : 'text-[var(--muted)]'
+                            }`}
+                          >
+                            {skill.context}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
       </div>
     </section>

@@ -44,7 +44,7 @@ export function MediaFrame({
   return (
     <div
       className={`relative overflow-hidden ${
-        isLightSurface ? 'bg-[#F5F7FA]' : isContain ? 'bg-[#0B0B0E]' : 'bg-[#141417]'
+        isLightSurface ? 'bg-[#FFFFFF]' : isContain ? 'bg-[#141418]' : 'bg-[var(--tint)]'
       } ${className}`}
     >
       {!hasError ? (
@@ -53,9 +53,7 @@ export function MediaFrame({
             <div
               aria-hidden="true"
               className={`absolute inset-0 ${
-                isLightSurface
-                  ? 'bg-[#EEF1F5]'
-                  : 'bg-gradient-to-br from-[#18181C] via-[#121215] to-[#0E0E10]'
+                isLightSurface ? 'bg-[#F4F4F6]' : 'bg-[var(--tint-strong)]'
               }`}
             />
           )}
@@ -67,11 +65,11 @@ export function MediaFrame({
                 aria-hidden="true"
                 decoding="async"
                 referrerPolicy="no-referrer"
-                className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-30 saturate-125 pointer-events-none select-none"
+                className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-35 saturate-110 pointer-events-none select-none"
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-[#0B0B0E]/65 pointer-events-none"
+                className="absolute inset-0 bg-[#141418]/65 pointer-events-none"
               />
             </>
           )}
@@ -86,21 +84,17 @@ export function MediaFrame({
             onLoad={() => setIsLoaded(true)}
             onError={() => setHasError(true)}
             className={`relative z-[1] w-full h-full ${
-              isContain
-                ? isLightSurface
-                  ? 'object-contain'
-                  : 'object-contain drop-shadow-[0_10px_28px_rgba(0,0,0,0.6)]'
-                : 'object-cover'
+              isContain ? 'object-contain' : 'object-cover'
             } transition-opacity duration-300 ${
               isLoaded ? 'opacity-100' : 'opacity-0'
             } ${imgClassName}`}
           />
         </>
       ) : (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center bg-gradient-to-br from-[#18181C] via-[#121215] to-[#0A0A0B] border border-white/[0.06]">
-          <ImageOff className="w-6 h-6 text-[#A8A49C]" strokeWidth={1.5} />
-          <span className="font-sans text-sm font-medium text-[#F3F1ED]">{fallbackTitle}</span>
-          <span className="text-xs text-[#8A8680]">Asset unavailable</span>
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center bg-[var(--paper)]">
+          <ImageOff className="w-5 h-5 text-[var(--muted)]" strokeWidth={1.5} />
+          <span className="text-sm font-medium text-[var(--navy)]">{fallbackTitle}</span>
+          <span className="text-xs text-[var(--muted)]">Asset unavailable</span>
         </div>
       )}
     </div>
