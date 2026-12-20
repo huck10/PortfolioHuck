@@ -12,7 +12,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { ProjectCategory, ProjectItem, ProjectSortOption } from '../data/portfolio';
-import { ParallaxMedia } from './ParallaxMedia';
+import { InteractiveGameCover } from './InteractiveGameCover';
 import { EDITORIAL_EASE, ScrollReveal } from './ScrollReveal';
 import { StatusIndicator } from './StatusIndicator';
 
@@ -39,10 +39,6 @@ interface ProjectsProps {
 
 function isWebCategory(category: ProjectItem['category']): boolean {
   return category === 'Web Development' || category === 'Self-Commissioned Web Games';
-}
-
-function getMediaSurface(src: string): 'dark' | 'light' {
-  return src.includes('Q__2__154402b1') ? 'light' : 'dark';
 }
 
 function getWebChromeMeta(project: ProjectItem): { label: string; tag: string } {
@@ -391,14 +387,13 @@ export function Projects({
                   onClick={() => onOpenProject(project.id, visibleIds)}
                   className="bento-card bento-card-interactive w-full p-3.5 sm:p-4 flex items-center gap-4 text-left group cursor-pointer"
                 >
-                  <div className="w-24 sm:w-28 aspect-[16/10] rounded-[11px] overflow-hidden border border-[var(--line)] bg-[#141418] shrink-0">
-                    <ParallaxMedia
+                  <div className="w-24 sm:w-28 aspect-[16/10] rounded-[11px] overflow-hidden border border-[var(--line)] shrink-0">
+                    <InteractiveGameCover
+                      projectId={project.id}
                       src={project.image}
                       alt={project.imageAlt}
                       fallbackTitle={project.title}
-                      intensity={0}
-                      fit="contain"
-                      surface={getMediaSurface(project.image)}
+                      variant="reel"
                       ambientBackdrop={!isWebCategory(project.category)}
                     />
                   </div>
@@ -459,15 +454,14 @@ export function Projects({
                           featuredProject.aspect === '4:3' ? 'aspect-[4/3]' : 'aspect-[16/9]'
                         }`}
                       >
-                        <ParallaxMedia
+                        <InteractiveGameCover
+                          projectId={featuredProject.id}
                           src={featuredProject.image}
                           alt={featuredProject.imageAlt}
                           fallbackTitle={featuredProject.title}
-                          intensity={3}
-                          fit="contain"
-                          surface={getMediaSurface(featuredProject.image)}
+                          variant="featured"
+                          priority
                           ambientBackdrop={!isWebCategory(featuredProject.category)}
-                          imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.025]"
                         />
                       </div>
                     </button>
@@ -576,15 +570,13 @@ export function Projects({
                             project.aspect === '4:3' ? 'aspect-[4/3]' : 'aspect-[16/9]'
                           }`}
                         >
-                          <ParallaxMedia
+                          <InteractiveGameCover
+                            projectId={project.id}
                             src={project.image}
                             alt={project.imageAlt}
                             fallbackTitle={project.title}
-                            intensity={2.5}
-                            fit="contain"
-                            surface={getMediaSurface(project.image)}
+                            variant="card"
                             ambientBackdrop={!isWebCategory(project.category)}
-                            imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                           />
                         </div>
                       </button>

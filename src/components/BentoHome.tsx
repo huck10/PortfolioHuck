@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { usePortfolio } from '../context/PortfolioContext';
+import { InteractiveGameCover } from './InteractiveGameCover';
 import type { PageId } from './ProfileRail';
 
 interface BentoHomeProps {
@@ -242,13 +243,15 @@ export function BentoHome({
               {[...reelProjects, ...reelProjects].map((proj, idx) => (
                 <div
                   key={`${proj.id}-${idx}`}
-                  className="w-28 h-[72px] rounded-[10px] overflow-hidden border border-[var(--line)] bg-[#141417] shrink-0"
+                  className="w-28 h-[72px] rounded-[10px] overflow-hidden border border-[var(--line)] shrink-0"
                 >
-                  <img
+                  <InteractiveGameCover
+                    projectId={proj.id}
                     src={proj.image}
                     alt={proj.title}
-                    loading="lazy"
-                    className="w-full h-full object-cover"
+                    fallbackTitle={proj.title}
+                    variant="reel"
+                    fit="cover"
                   />
                 </div>
               ))}
@@ -276,11 +279,14 @@ export function BentoHome({
               </span>
             </div>
 
-            <div className="my-3 rounded-[12px] overflow-hidden border border-[var(--line)] bg-[#121215] aspect-[16/9]">
-              <img
+            <div className="my-3 rounded-[12px] overflow-hidden border border-[var(--line)] aspect-[16/9]">
+              <InteractiveGameCover
+                projectId={spotlight.id}
                 src={spotlight.image}
                 alt={spotlight.imageAlt}
-                className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.05]"
+                fallbackTitle={spotlight.title}
+                variant="featured"
+                priority
               />
             </div>
 
@@ -454,12 +460,13 @@ export function BentoHome({
             onClick={() => onOpenProject(inDevProject.id)}
             className="bento-card bento-card-interactive md:col-span-2 xl:col-span-12 p-5 flex flex-col md:flex-row md:items-center gap-5 text-left group cursor-pointer"
           >
-            <div className="w-full md:w-44 aspect-[16/9] rounded-[13px] overflow-hidden border border-[var(--line)] bg-[#141418] shrink-0">
-              <img
+            <div className="w-full md:w-44 aspect-[16/9] rounded-[13px] overflow-hidden border border-[var(--line)] shrink-0">
+              <InteractiveGameCover
+                projectId={inDevProject.id}
                 src={inDevProject.image}
                 alt={inDevProject.imageAlt}
-                loading="lazy"
-                className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.04]"
+                fallbackTitle={inDevProject.title}
+                variant="card"
               />
             </div>
 

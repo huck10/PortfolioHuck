@@ -13,6 +13,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ProjectItem, ProjectMediaItem } from '../data/portfolio';
 import { MediaFrame } from './MediaFrame';
+import { InteractiveGameCover } from './InteractiveGameCover';
 import { StatusIndicator } from './StatusIndicator';
 
 interface ProjectModalProps {
@@ -208,6 +209,15 @@ export function ProjectModal({
                               preload="metadata"
                               className="w-full h-full object-contain bg-black"
                             />
+                          ) : activeMedia.kind === 'cover' ? (
+                            <InteractiveGameCover
+                              projectId={project.id}
+                              src={activeMedia.src}
+                              alt={activeMedia.alt}
+                              fallbackTitle={project.title}
+                              variant="modal"
+                              priority
+                            />
                           ) : (
                             <motion.div
                               animate={
@@ -231,9 +241,8 @@ export function ProjectModal({
                                 surface={
                                   activeMedia.src.includes('Q__2__154402b1') ? 'light' : 'dark'
                                 }
-                                ambientBackdrop={activeMedia.kind === 'cover'}
+                                ambientBackdrop={false}
                                 className="w-full h-full"
-                                imgClassName={activeMedia.kind === 'cover' ? 'p-3 sm:p-5' : ''}
                               />
                             </motion.div>
                           )}
