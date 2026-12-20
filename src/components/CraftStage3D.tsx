@@ -12,10 +12,8 @@ import {
   Play,
   RefreshCw,
   RotateCcw,
-  Search,
   SlidersHorizontal,
   Sun,
-  TrafficCone,
   Volume2,
   VolumeX,
   Wind,
@@ -97,20 +95,12 @@ const LANDMARKS: LandmarkSpec[] = [
   {
     id: 'traffic-loop',
     label: 'Jeepney & Fork',
-    tag: 'Trapiko Study',
-    note: 'Four evenly spaced vehicles—including a Filipino jeepney—cruise smoothly around Barlin Street and the Plaza Barlin fork. Click any vehicle to make it hop and honk, or turn on Trapiko mode to control the signal.',
+    tag: 'Street Loop',
+    note: 'Four evenly spaced vehicles—including a Filipino jeepney—cruise smoothly around Barlin Street and the Plaza Barlin fork. Click any vehicle to make it hop and honk.',
     pinPos: [2.6, 1.35, 1.8],
     camPos: [11.5, 6.2, 1.5],
     camTarget: [0, 0.7, 2.8],
   },
-];
-
-const HUNT_PROP_SPECS: { id: string; name: string; pos: [number, number, number] }[] = [
-  { id: 'chair', name: 'Vintage Chair', pos: [5.52, 0.14, 0.55] },
-  { id: 'table', name: 'Folding Table', pos: [-5.75, 0.14, -1.15] },
-  { id: 'trash', name: 'Trash Bag', pos: [-5.35, 0.14, 6.1] },
-  { id: 'sign', name: 'One-Way Signage', pos: [-4.45, 0.14, -7.05] },
-  { id: 'stool', name: 'Wooden Stool', pos: [0.85, 0.17, 6.32] },
 ];
 
 const DEFAULT_CAM_POS: [number, number, number] = [21.5, 13.8, 10.6];
@@ -258,23 +248,10 @@ function createContactShadowTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function forwardDist(fromT: number, toT: number): number {
-  let d = (toT - fromT) % 1;
-  if (d < 0) d += 1;
-  return d;
-}
-
-function formatTimer(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${mins}:${secs.toString().padStart(2, '0')}`;
-}
-
 interface VehicleUnit {
   group: THREE.Group;
   t: number;
   baseSpeed: number;
-  currentSpeed: number;
   hopTime: number;
   ring: THREE.Mesh;
 }
@@ -294,16 +271,6 @@ interface CloudUnit {
   group: THREE.Group;
   speed: number;
   baseZ: number;
-}
-
-interface HuntPropUnit {
-  id: string;
-  name: string;
-  group: THREE.Group;
-  ring: THREE.Mesh;
-  found: boolean;
-  popTime: number;
-  hitMeshes: THREE.Object3D[];
 }
 
 export function CraftStage3D({ onToast }: CraftStage3DProps) {
@@ -349,7 +316,7 @@ export function CraftStage3D({ onToast }: CraftStage3DProps) {
         </div>
         <p className="font-mono text-[11px] text-[var(--muted)] shrink-0">
           {sceneMode === 'barlin'
-            ? 'D.A.L.D.A.L & Trapiko · Interactive Playground'
+            ? 'D.A.L.D.A.L Barlin Street · Interactive Diorama'
             : sceneMode === 'get-iced'
             ? 'Countertop Platformer · Mini Diorama'
             : 'Filipino Sign Language Lab · Mini Diorama'}
@@ -382,12 +349,6 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
 
   // Interactive modes
   const [walkMode, setWalkMode] = useState(false);
-  const [propHuntActive, setPropHuntActive] = useState(false);
-  const [foundCount, setFoundCount] = useState(0);
-  const [huntElapsed, setHuntElapsed] = useState(0);
-  const [trapikoActive, setTrapikoActive] = useState(false);
-  const [trapikoStop, setTrapikoStop] = useState(false);
-  const [clearedCount, setClearedCount] = useState(0);
   const [showLayersPanel, setShowLayersPanel] = useState(false);
   const [layers, setLayers] = useState<LayerVisibility>(DEFAULT_LAYERS);
   const [explode, setExplode] = useState(0);
@@ -401,9 +362,6 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
   const showPinsRef = useRef(true);
   const splitRef = useRef(0.5);
   const walkModeRef = useRef(false);
-  const propHuntRef = useRef(false);
-  const trapikoActiveRef = useRef(false);
-  const trapikoStopRef = useRef(false);
   const layersRef = useRef<LayerVisibility>(DEFAULT_LAYERS);
   const explodeRef = useRef(0);
 
@@ -416,9 +374,6 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
   >(null);
   const setAutoRotateRef = useRef<((enabled: boolean) => void) | null>(null);
   const setWalkModeImplRef = useRef<((enabled: boolean) => void) | null>(null);
-  const setPropHuntImplRef = useRef<((active: boolean) => void) | null>(null);
-  const resetPropHuntImplRef = useRef<(() => void) | null>(null);
-  const setTrapikoImplRef = useRef<((active: boolean, stop: boolean) => void) | null>(null);
   const captureRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -488,27 +443,7 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
     }
   }, [walkMode]);
 
-  useEffect(() => {
-    propHuntRef.current = propHuntActive;
-    setPropHuntImplRef.current?.(propHuntActive);
-  }, [propHuntActive]);
-
-  useEffect(() => {
-    trapikoActiveRef.current = trapikoActive;
-    trapikoStopRef.current = trapikoStop;
-    setTrapikoImplRef.current?.(trapikoActive, trapikoStop);
-  }, [trapikoActive, trapikoStop]);
-
-  // Prop-Hunt elapsed timer outside rAF
-  useEffect(() => {
-    if (!propHuntActive || foundCount >= HUNT_PROP_SPECS.length) return;
-    const id = window.setInterval(() => {
-      setHuntElapsed((s) => s + 1);
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [propHuntActive, foundCount]);
-
-  // Keyboard shortcuts: Esc exits Walk Mode; Space toggles Trapiko signal when active
+  // Keyboard shortcut: Esc exits Walk Mode
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -516,13 +451,6 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
       if (e.key === 'Escape' && walkModeRef.current) {
         setWalkMode(false);
         audioRef.current?.playClick(460);
-      } else if (e.code === 'Space' && trapikoActiveRef.current) {
-        e.preventDefault();
-        setTrapikoStop((prev) => {
-          const next = !prev;
-          audioRef.current?.playSignalToggle(next);
-          return next;
-        });
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -1279,7 +1207,7 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
     addWire(new THREE.Vector3(westPoleX + 0.22, secondaryY + 0.04, lastZ), new THREE.Vector3(-5.22 + 0.22, secondaryY + 0.04, terminalZ), 0.07);
 
     // =========================================================================
-    // PROPS LAYER (Monument, Marker, Planters, Lamps, Table, Trees, Hunt, Signal)
+    // PROPS LAYER (Monument, Marker, Planters, Lamps, Table, Trees)
     // =========================================================================
     const miniTable = new THREE.Group();
     miniTable.position.set(5.42, 0.14, -1.6);
@@ -1455,141 +1383,7 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
     addTree(-6.35, 7.6, 0.9, 1);
 
     // =========================================================================
-    // D.A.L.D.A.L MINI PROP-HUNT PROPS (visible when Prop Hunt mode is active)
-    // =========================================================================
-    const huntProps: HuntPropUnit[] = [];
-    const huntRingGeo = trackGeo(new THREE.RingGeometry(0.34, 0.44, 24));
-    huntRingGeo.rotateX(-Math.PI / 2);
-    const trashMat = registerMat(0x2d3038, 0.48, 0.2);
-
-    const buildHuntProp = (id: string, name: string, pos: [number, number, number]) => {
-      const g = new THREE.Group();
-      g.position.set(...pos);
-      g.visible = false;
-      const hitMeshes: THREE.Object3D[] = [];
-
-      if (id === 'chair') {
-        const seat = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.36, 0.06, 0.36)), woodWarm);
-        seat.position.y = 0.28;
-        const back = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.36, 0.38, 0.06)), woodWarm);
-        back.position.set(0, 0.48, -0.15);
-        g.add(seat, back);
-        for (const [lx, lz] of [
-          [-0.14, -0.14],
-          [0.14, -0.14],
-          [-0.14, 0.14],
-          [0.14, 0.14],
-        ]) {
-          const leg = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.05, 0.28, 0.05)), woodDark);
-          leg.position.set(lx, 0.14, lz);
-          g.add(leg);
-        }
-        hitMeshes.push(seat, back);
-      } else if (id === 'table') {
-        const top = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.56, 0.06, 0.44)), woodWarm);
-        top.position.y = 0.42;
-        const frame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.46, 0.4, 0.34)), ironDark);
-        frame.position.y = 0.2;
-        g.add(top, frame);
-        hitMeshes.push(top, frame);
-      } else if (id === 'trash') {
-        const bag = new THREE.Mesh(trackGeo(new THREE.DodecahedronGeometry(0.24, 1)), trashMat);
-        bag.scale.set(1, 1.15, 0.95);
-        bag.position.y = 0.24;
-        const tie = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.09, 0.14, 7)), trashMat);
-        tie.position.y = 0.5;
-        g.add(bag, tie);
-        hitMeshes.push(bag, tie);
-      } else if (id === 'sign') {
-        const post = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.035, 0.04, 0.92, 6)), ironDark);
-        post.position.y = 0.46;
-        const plate = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.48, 0.24, 0.05)), brassGold);
-        plate.position.y = 0.86;
-        g.add(post, plate);
-        hitMeshes.push(post, plate);
-      } else {
-        const seat = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.2, 0.18, 0.08, 10)), terracotta);
-        seat.position.y = 0.32;
-        const base = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.12, 0.16, 0.28, 8)), woodDark);
-        base.position.y = 0.14;
-        g.add(seat, base);
-        hitMeshes.push(seat, base);
-      }
-
-      for (const m of g.children) {
-        if ((m as THREE.Mesh).isMesh) m.castShadow = true;
-      }
-
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: 0xffd166,
-        transparent: true,
-        opacity: 0.72,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      });
-      materialsToDispose.push(ringMat);
-      const ring = new THREE.Mesh(huntRingGeo, ringMat);
-      ring.position.y = 0.03;
-      g.add(ring);
-
-      propsLayer.add(g);
-      huntProps.push({ id, name, group: g, ring, found: false, popTime: 0, hitMeshes });
-    };
-    for (const spec of HUNT_PROP_SPECS) {
-      buildHuntProp(spec.id, spec.name, spec.pos);
-    }
-
-    // =========================================================================
-    // TRAPIKO TRAFFIC CONTROL SIGNAL (beside east fork curb — outside lane!)
-    // =========================================================================
-    const signalGroup = new THREE.Group();
-    signalGroup.position.set(4.58, 0.14, 1.4);
-    signalGroup.visible = false;
-
-    const sigPost = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.045, 0.06, 2.35, 8)), ironDark);
-    sigPost.position.y = 1.175;
-    sigPost.castShadow = true;
-    signalGroup.add(sigPost);
-
-    const sigBox = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.32, 0.56, 0.32)), ironDark);
-    sigBox.position.y = 2.48;
-    sigBox.castShadow = true;
-    signalGroup.add(sigBox);
-
-    const sigOrbMat = new THREE.MeshStandardMaterial({
-      color: 0x22c55e,
-      emissive: 0x22c55e,
-      emissiveIntensity: 1.8,
-      roughness: 0.2,
-    });
-    materialsToDispose.push(sigOrbMat);
-    const sigOrb = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.16, 16, 12)), sigOrbMat);
-    sigOrb.position.set(-0.14, 2.48, 0);
-    signalGroup.add(sigOrb);
-
-    const sigOrbBack = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.16, 16, 12)), sigOrbMat);
-    sigOrbBack.position.set(0.14, 2.48, 0);
-    signalGroup.add(sigOrbBack);
-
-    const sigHitMeshes: THREE.Object3D[] = [sigBox, sigOrb, sigOrbBack];
-    propsLayer.add(signalGroup);
-
-    // Subtle white stop line on east lane when Trapiko is active
-    const stopStripeMat = new THREE.MeshBasicMaterial({
-      color: 0xfff8ea,
-      transparent: true,
-      opacity: 0.85,
-      depthWrite: false,
-    });
-    materialsToDispose.push(stopStripeMat);
-    const stopStripe = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(1.75, 0.22)), stopStripeMat);
-    stopStripe.rotation.x = -Math.PI / 2;
-    stopStripe.position.set(2.8, 0.032, 1.4);
-    stopStripe.visible = false;
-    terrainLayer.add(stopStripe);
-
-    // =========================================================================
-    // VEHICLES LAYER (Uniform spacing, no kalesa, additive headlight cones)
+    // VEHICLES LAYER (Uniform spacing, no kalesa)
     // =========================================================================
     const trafficCurve = new THREE.CatmullRomCurve3(
       [
@@ -1609,23 +1403,6 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
       'catmullrom',
       0.42
     );
-
-    // Locate exact spline parameter t closest to the east-lane Trapiko stop line (z ≈ 1.4)
-    let stopT = 0.25;
-    let bestStopDist = Infinity;
-    for (let i = 0; i < 200; i += 1) {
-      const sampleT = i / 200;
-      const p = trafficCurve.getPointAt(sampleT, _tempPos);
-      if (p.x > 0.5) {
-        const d = Math.abs(p.z - 1.4);
-        if (d < bestStopDist) {
-          bestStopDist = d;
-          stopT = sampleT;
-        }
-      }
-    }
-    const stopPoint = trafficCurve.getPointAt(stopT, new THREE.Vector3());
-    stopStripe.position.set(stopPoint.x, 0.032, stopPoint.z);
 
     const vehicles: VehicleUnit[] = [];
     const clickableBodies: THREE.Object3D[] = [];
@@ -1705,7 +1482,6 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
         group: g,
         t,
         baseSpeed: speed,
-        currentSpeed: speed,
         hopTime: 0,
         ring,
       };
@@ -1922,28 +1698,6 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
     };
     applyEnvRef.current = applyEnvironment;
 
-    // Imperative toggles wired to React UI
-    setPropHuntImplRef.current = (active: boolean) => {
-      for (const hp of huntProps) {
-        hp.group.visible = active && !hp.found;
-      }
-    };
-    resetPropHuntImplRef.current = () => {
-      for (const hp of huntProps) {
-        hp.found = false;
-        hp.popTime = 0;
-        hp.group.scale.setScalar(1);
-        hp.group.visible = propHuntRef.current;
-      }
-    };
-    setTrapikoImplRef.current = (active: boolean, stop: boolean) => {
-      signalGroup.visible = active;
-      stopStripe.visible = active;
-      const color = stop ? 0xef4444 : 0x22c55e;
-      sigOrbMat.color.setHex(color);
-      sigOrbMat.emissive.setHex(color);
-    };
-
     // Camera reset / focus / First-Person Walk Mode
     let resetActive = false;
     let walkYaw = 0; // 0 = facing +Z (south toward Plaza Barlin statue!)
@@ -2005,7 +1759,7 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
     };
     controls.addEventListener('start', handleControlStart);
 
-    // Raycast clicks (Vehicles, Hunt Props, Trapiko Signal) + Walk drag-to-look
+    // Raycast clicks (Vehicles) + Walk drag-to-look
     const raycaster = new THREE.Raycaster();
     let downX = 0;
     let downY = 0;
@@ -2040,18 +1794,7 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
       _pointerNdc.y = -((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1;
       raycaster.setFromCamera(_pointerNdc, camera);
 
-      let hover = false;
-      if (trapikoActiveRef.current && raycaster.intersectObjects(sigHitMeshes, false).length > 0) {
-        hover = true;
-      } else if (propHuntRef.current) {
-        for (const hp of huntProps) {
-          if (!hp.found && raycaster.intersectObjects(hp.hitMeshes, false).length > 0) {
-            hover = true;
-            break;
-          }
-        }
-      }
-      if (!hover && raycaster.intersectObjects(clickableBodies, false).length > 0) hover = true;
+      const hover = raycaster.intersectObjects(clickableBodies, false).length > 0;
       canvas.style.cursor = hover ? 'pointer' : walkModeRef.current ? 'crosshair' : 'grab';
     };
 
@@ -2063,38 +1806,6 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
       _pointerNdc.y = -((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1;
       raycaster.setFromCamera(_pointerNdc, camera);
 
-      // Priority 1: Trapiko traffic signal toggle
-      if (trapikoActiveRef.current && raycaster.intersectObjects(sigHitMeshes, false).length > 0) {
-        setTrapikoStop((prev) => {
-          const next = !prev;
-          audioRef.current?.playSignalToggle(next);
-          return next;
-        });
-        return;
-      }
-
-      // Priority 2: D.A.L.D.A.L hidden prop-hunt items
-      if (propHuntRef.current) {
-        for (const hp of huntProps) {
-          if (hp.found) continue;
-          if (raycaster.intersectObjects(hp.hitMeshes, false).length > 0) {
-            hp.found = true;
-            hp.popTime = 0.28;
-            audioRef.current?.playFoundChime();
-            const totalFound = huntProps.filter((p) => p.found).length;
-            setFoundCount(totalFound);
-            if (totalFound === huntProps.length) {
-              audioRef.current?.playVictory();
-              onToast?.(`Found all ${huntProps.length} hidden D.A.L.D.A.L props!`);
-            } else {
-              onToast?.(`Spotted ${hp.name} (${totalFound}/${huntProps.length})`);
-            }
-            return;
-          }
-        }
-      }
-
-      // Priority 3: Vehicle click-to-hop + jeepney horn
       const hits = raycaster.intersectObjects(clickableBodies, false);
       if (hits.length > 0) {
         const unit = bodyToVehicle.get(hits[0].object);
@@ -2160,42 +1871,11 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
       polesLayer.position.y = THREE.MathUtils.damp(polesLayer.position.y, exp * 3.4, 8, dt);
       propsLayer.position.y = THREE.MathUtils.damp(propsLayer.position.y, exp * 1.6, 8, dt);
 
-      // Traffic simulation with Trapiko stop signal & anti-overlap queuing
-      const isStop = trapikoActiveRef.current && trapikoStopRef.current;
-      const MIN_GAP = 0.145;
+      // Uniform smooth traffic loop + click-to-hop animation
       for (let i = 0; i < vehicles.length; i += 1) {
         const u = vehicles[i];
-        let targetSpeed = u.baseSpeed;
-
-        if (isStop) {
-          // Stop cleanly right before the fork stop line
-          const dToStop = forwardDist(u.t, stopT);
-          if (dToStop > 0.004 && dToStop < 0.06) {
-            targetSpeed = 0;
-          }
-          // Maintain safe headway behind any vehicle directly ahead
-          for (let j = 0; j < vehicles.length; j += 1) {
-            if (i === j) continue;
-            const gap = forwardDist(u.t, vehicles[j].t);
-            if (gap > 0 && gap < MIN_GAP) {
-              targetSpeed = 0;
-              break;
-            }
-          }
-        }
-
-        u.currentSpeed = THREE.MathUtils.damp(u.currentSpeed, targetSpeed, 7, dt);
-
         if (!reduced && playingRef.current) {
-          const prevT = u.t;
-          u.t = (u.t + u.currentSpeed * dt) % 1;
-          if (trapikoActiveRef.current) {
-            const wasBefore = forwardDist(prevT, stopT) < 0.05 && forwardDist(prevT, stopT) > 0;
-            const nowAfter = forwardDist(stopT, u.t) < 0.05;
-            if (wasBefore && nowAfter && u.currentSpeed > 0.005) {
-              setClearedCount((c) => c + 1);
-            }
-          }
+          u.t = (u.t + u.baseSpeed * dt) % 1;
         }
 
         const pt = trafficCurve.getPointAt(u.t, _tempPos);
@@ -2215,19 +1895,6 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
           u.ring.visible = false;
         }
         u.group.position.set(pt.x, pt.y + hopY, pt.z);
-      }
-
-      // Hidden prop-hunt gentle pulse & pop-out animation
-      for (const hp of huntProps) {
-        if (hp.popTime > 0) {
-          hp.popTime = Math.max(0, hp.popTime - dt);
-          const s = hp.popTime / 0.28;
-          hp.group.scale.setScalar(1 + (1 - s) * 0.35);
-          if (hp.popTime === 0) hp.group.visible = false;
-        } else if (hp.group.visible) {
-          const pulse = 1 + Math.sin(elapsedClock * 3.4) * 0.14;
-          hp.ring.scale.setScalar(pulse);
-        }
       }
 
       // Animated street life: Cathedral doves, drifting clouds, swaying trees, falling rain
@@ -2482,41 +2149,6 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
     resetCamRef.current?.();
   };
 
-  const handleTogglePropHunt = () => {
-    setPropHuntActive((prev) => {
-      const next = !prev;
-      if (next) {
-        setFoundCount(0);
-        setHuntElapsed(0);
-        setActiveLandmark(null);
-        resetPropHuntImplRef.current?.();
-        onToast?.('D.A.L.D.A.L Prop Hunt started — spot all 5 hidden props!');
-      }
-      audioRef.current?.playClick(next ? 700 : 480);
-      return next;
-    });
-  };
-
-  const handleReplayPropHunt = () => {
-    setFoundCount(0);
-    setHuntElapsed(0);
-    resetPropHuntImplRef.current?.();
-    audioRef.current?.playClick(700);
-  };
-
-  const handleToggleTrapiko = () => {
-    setTrapikoActive((prev) => {
-      const next = !prev;
-      setTrapikoStop(false);
-      if (next) {
-        setClearedCount(0);
-        onToast?.('Trapiko active — click the signal or press Space to HOLD/GO!');
-      }
-      audioRef.current?.playClick(next ? 660 : 480);
-      return next;
-    });
-  };
-
   const handleSelectLandmark = (lm: LandmarkSpec) => {
     if (walkMode) setWalkMode(false);
     setActiveLandmark((prev) => {
@@ -2562,7 +2194,7 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
             Barlin Street — Porta Mariae to Plaza Barlin
           </h2>
           <p className="text-[14.5px] sm:text-[15px] text-[var(--muted)] leading-[1.6]">
-            Walk the corridor at eye level, switch weather to tropical <span className="font-semibold text-[var(--navy)]">Rain</span> or <span className="font-semibold text-[var(--navy)]">Haze</span>, play the <span className="font-semibold text-[var(--navy)]">Prop Hunt</span> or <span className="font-semibold text-[var(--navy)]">Trapiko</span> signal mini-games, or inspect individual layers with <span className="font-semibold text-[var(--navy)]">Explode</span>.
+            Walk the corridor at eye level, switch weather to tropical <span className="font-semibold text-[var(--navy)]">Rain</span> or <span className="font-semibold text-[var(--navy)]">Haze</span>, click any vehicle to hop and honk, or inspect individual layers with <span className="font-semibold text-[var(--navy)]">Explode</span>.
           </p>
         </div>
       </div>
@@ -2633,52 +2265,11 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
             </div>
           )}
 
-          {/* Solid HUD chips for active mini-games / Walk Mode (zero backdrop-blur over WebGL) */}
+          {/* Solid HUD chip for Walk Mode (zero backdrop-blur over WebGL) */}
           {!webglFailed && walkMode && (
             <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#141418]/92 text-white text-[11.5px] font-medium border border-white/20 shadow-[0_8px_22px_rgba(0,0,0,0.4)] whitespace-nowrap">
               <Footprints className="w-3.5 h-3.5 text-[#ffd166]" />
               <span>WASD / Arrows to walk · Drag to look · Esc to exit</span>
-            </div>
-          )}
-
-          {!webglFailed && propHuntActive && (
-            <div className="absolute top-3 left-3 z-20 flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#141418]/92 text-white text-xs font-semibold border border-[#ffd166]/60 shadow-[0_8px_22px_rgba(0,0,0,0.4)]">
-              <Search className="w-3.5 h-3.5 text-[#ffd166]" />
-              <span>
-                Found {foundCount} / {HUNT_PROP_SPECS.length}
-              </span>
-              <span className="font-mono text-[#ffd166]">{formatTimer(huntElapsed)}</span>
-              {foundCount === HUNT_PROP_SPECS.length && (
-                <button
-                  type="button"
-                  onClick={handleReplayPropHunt}
-                  className="ml-1 px-2 py-0.5 rounded-full bg-[#ffd166] text-[#141418] text-[10.5px] font-bold cursor-pointer"
-                >
-                  Replay
-                </button>
-              )}
-            </div>
-          )}
-
-          {!webglFailed && trapikoActive && (
-            <div className="absolute top-3 right-3 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#141418]/92 text-white text-xs font-semibold border border-white/20 shadow-[0_8px_22px_rgba(0,0,0,0.4)]">
-              <button
-                type="button"
-                onClick={() =>
-                  setTrapikoStop((prev) => {
-                    const next = !prev;
-                    audioRef.current?.playSignalToggle(next);
-                    return next;
-                  })
-                }
-                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold cursor-pointer transition-colors ${
-                  trapikoStop ? 'bg-[#ef4444] text-white' : 'bg-[#22c55e] text-[#052e16]'
-                }`}
-              >
-                {trapikoStop ? 'HOLD' : 'GO'}
-              </button>
-              <span className="font-mono text-[11px] text-white/90">Cleared: {clearedCount}</span>
-              <span className="hidden sm:inline text-[10.5px] text-white/60">Space</span>
             </div>
           )}
 
@@ -2852,34 +2443,6 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
                 >
                   <Footprints className="w-3.5 h-3.5" />
                   <span>{walkMode ? 'Exit Walk' : 'Walk'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleTogglePropHunt}
-                  aria-pressed={propHuntActive}
-                  className={`min-h-[32px] px-3 py-1 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
-                    propHuntActive
-                      ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
-                      : 'bg-[var(--cream)] text-[var(--navy)] border-[var(--line)] hover:border-[var(--line-strong)]'
-                  }`}
-                >
-                  <Search className="w-3.5 h-3.5" />
-                  <span>Prop Hunt</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleToggleTrapiko}
-                  aria-pressed={trapikoActive}
-                  className={`min-h-[32px] px-3 py-1 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
-                    trapikoActive
-                      ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
-                      : 'bg-[var(--cream)] text-[var(--navy)] border-[var(--line)] hover:border-[var(--line-strong)]'
-                  }`}
-                >
-                  <TrafficCone className="w-3.5 h-3.5" />
-                  <span>Trapiko</span>
                 </button>
 
                 <button

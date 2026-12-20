@@ -285,13 +285,13 @@ export function ProfileRail({
           setDrawerOpen(false);
           onOpenSearch();
         }}
-        className="mt-4 w-full h-10 px-3.5 rounded-[12px] flex items-center justify-between gap-2 bg-[var(--white)] border border-[var(--line)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--navy)] transition-colors text-xs cursor-pointer shadow-[0_6px_16px_-14px_rgba(6,12,26,0.3)]"
+        className="mt-4 w-full min-h-[42px] px-4 py-2 rounded-[14px] flex items-center justify-between gap-3 bg-[var(--white)] border border-[var(--line)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--navy)] transition-colors text-xs cursor-pointer shadow-[0_6px_16px_-14px_rgba(6,12,26,0.3)]"
       >
-        <span className="inline-flex items-center gap-2">
-          <Search className="w-3.5 h-3.5 text-[var(--accent-ink)]" />
-          <span>Quick jump...</span>
+        <span className="inline-flex items-center gap-2.5 min-w-0">
+          <Search className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" />
+          <span className="truncate">Quick jump...</span>
         </span>
-        <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--cream)] border border-[var(--line)] text-[var(--muted)]">
+        <kbd className="font-mono text-[10.5px] leading-none px-2 py-1 rounded-[7px] bg-[var(--cream)] border border-[var(--line)] text-[var(--muted)] shrink-0 whitespace-nowrap">
           Ctrl K
         </kbd>
       </button>
@@ -393,7 +393,7 @@ export function ProfileRail({
   return (
     <>
       {/* Desktop Fixed Left Profile Rail (>= 1100px) */}
-      <aside className="hidden min-[1100px]:flex flex-col relative z-20 w-[304px] shrink-0 h-full px-7 pt-6 pb-5 overflow-y-auto shell-scroll border-r border-[var(--line)] bg-[var(--cream)]">
+      <aside className="hidden min-[1100px]:flex flex-col relative z-20 w-[320px] shrink-0 h-full px-6 pt-6 pb-5 overflow-y-auto shell-scroll border-r border-[var(--line)] bg-[var(--cream)]">
         {renderRailContent(false)}
       </aside>
 
