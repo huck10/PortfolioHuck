@@ -7,6 +7,7 @@ import {
   Clock,
   Copy,
   Loader2,
+  Mail,
   Send,
 } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
@@ -95,13 +96,51 @@ export function Contact({ bookmarks = [], onToast }: ContactProps) {
     onToast?.(`Attached ${savedProjects.length} shortlisted project(s)`);
   };
 
+  const buildGmailComposeUrl = () => {
+    const safeSubject = subject.trim() || `Inquiry — ${inquiryType}`;
+    const bodyLines = [
+      name.trim() ? `Name: ${name.trim()}` : '',
+      email.trim() ? `Reply-to: ${email.trim()}` : '',
+      `Topic: ${inquiryType} · ${timeline}`,
+      '',
+      message.trim(),
+    ].filter((line, idx, arr) => line !== '' || (idx > 0 && arr[idx - 1] !== ''));
+    const params = new URLSearchParams({
+      view: 'cm',
+      fs: '1',
+      to: profile.email,
+      su: safeSubject,
+      body: bodyLines.join('\n'),
+    });
+    return `https://mail.google.com/mail/?${params.toString()}`;
+  };
+
+  const handleCopyDraft = async () => {
+    const draft = [
+      `To: ${profile.email}`,
+      `Subject: ${subject.trim() || `Inquiry — ${inquiryType}`}`,
+      `Topic: ${inquiryType} · ${timeline}`,
+      name.trim() ? `From: ${name.trim()}${email.trim() ? ` <${email.trim()}>` : ''}` : '',
+      '',
+      message.trim(),
+    ]
+      .filter((line, idx, arr) => line !== '' || (idx > 0 && arr[idx - 1] !== ''))
+      .join('\n');
+    try {
+      await navigator.clipboard.writeText(draft);
+      onToast?.('Copied inquiry draft to clipboard');
+    } catch {
+      onToast?.('Could not copy automatically — please select and copy your message');
+    }
+  };
+
   const validateForm = (): FieldErrors => {
     const errors: FieldErrors = {};
-    if (!name.trim()) errors.name = 'Please enter your name.';
+    if (name.trim().length < 2) errors.name = 'Please enter your name (2+ characters).';
     if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       errors.email = 'Please enter a valid email address.';
     }
-    if (!subject.trim()) errors.subject = 'Please add a short subject.';
+    if (subject.trim().length < 3) errors.subject = 'Please add a short subject (3+ characters).';
     if (!message.trim() || message.trim().length < 10) {
       errors.message = 'Please write at least a short sentence (10+ characters).';
     }
@@ -196,23 +235,34 @@ export function Contact({ bookmarks = [], onToast }: ContactProps) {
                 >
                   {profile.email}
                 </a>
-                <button
-                  type="button"
-                  onClick={handleCopyEmail}
-                  className="min-h-[32px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[var(--cream)] border border-[var(--line)] text-[var(--navy)] hover:border-[var(--line-strong)] cursor-pointer transition-colors"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-[var(--success)]" />
-                      <span>Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copy</span>
-                    </>
-                  )}
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <a
+                    href={buildGmailComposeUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[32px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[var(--accent)]/12 border border-[var(--accent)]/35 text-[var(--accent-ink)] hover:bg-[var(--accent)]/20 transition-colors"
+                  >
+                    <Mail className="w-3.5 h-3.5" />
+                    <span>Gmail</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleCopyEmail}
+                    className="min-h-[32px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[var(--cream)] border border-[var(--line)] text-[var(--navy)] hover:border-[var(--line-strong)] cursor-pointer transition-colors"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-[var(--success)]" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -307,10 +357,33 @@ export function Contact({ bookmarks = [], onToast }: ContactProps) {
                 {formStatus === 'error' && statusBanner && (
                   <div
                     role="alert"
-                    className="flex items-center gap-2 p-3 rounded-[12px] bg-[var(--error)]/10 border border-[var(--error)]/40 text-xs text-[var(--error)]"
+                    className="space-y-2.5 p-3.5 rounded-[12px] bg-[var(--error)]/10 border border-[var(--error)]/40 text-xs text-[var(--error)]"
                   >
-                    <AlertCircle className="w-4 h-4 shrink-0" />
-                    <span>{statusBanner}</span>
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>{statusBanner}</span>
+                    </div>
+                    {Object.keys(fieldErrors).length === 0 && (
+                      <div className="flex flex-wrap items-center gap-2 pl-6">
+                        <a
+                          href={buildGmailComposeUrl()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[30px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--paper)] border border-[var(--line-strong)] text-[var(--navy)] font-semibold hover:border-[var(--accent)] transition-colors"
+                        >
+                          <Mail className="w-3.5 h-3.5" />
+                          <span>Open in Gmail</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={handleCopyDraft}
+                          className="min-h-[30px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--paper)] border border-[var(--line)] text-[var(--navy)] font-medium hover:border-[var(--line-strong)] transition-colors cursor-pointer"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>Copy draft</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -450,10 +523,19 @@ export function Contact({ bookmarks = [], onToast }: ContactProps) {
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                  <p className="text-xs text-[var(--muted)]">
-                    Or email directly at {profile.email}.
-                  </p>
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+                    <span>Prefer email directly?</span>
+                    <a
+                      href={buildGmailComposeUrl()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-[var(--accent-ink)] hover:underline"
+                    >
+                      <span>Open in Gmail</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
                   <button
                     type="submit"
                     disabled={formStatus === 'submitting'}

@@ -504,6 +504,7 @@ export interface ContactSubmissionPayload {
 export interface ContactSubmissionResult {
   ok: boolean;
   persisted: boolean;
+  emailed: boolean;
   message: string;
 }
 
@@ -519,7 +520,7 @@ export async function submitContactInquiry(
   });
 
   const data = (await response.json().catch(() => null)) as
-    | { ok?: boolean; persisted?: boolean; message?: string; error?: string }
+    | { ok?: boolean; persisted?: boolean; emailed?: boolean; message?: string; error?: string }
     | null;
 
   if (!response.ok) {
@@ -529,7 +530,7 @@ export async function submitContactInquiry(
   return {
     ok: true,
     persisted: Boolean(data?.persisted),
-    message:
-      data?.message || 'Inquiry received and validated.',
+    emailed: Boolean(data?.emailed),
+    message: data?.message || 'Inquiry received and validated.',
   };
 }

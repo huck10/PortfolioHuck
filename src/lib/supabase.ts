@@ -1,25 +1,41 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-const rawUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
-const rawAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ?? '';
+function stripOuterQuotes(value: string): string {
+  const trimmed = value.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
 
-function isValidHttpUrl(value: string): boolean {
-  if (!value || value.includes('YOUR_PROJECT_REF')) return false;
+const rawUrl = stripOuterQuotes((import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? '');
+const rawAnonKey = stripOuterQuotes(
+  (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? ''
+);
+
+function normalizeSupabaseOrigin(value: string): string {
+  if (!value || value.includes('YOUR_PROJECT_REF')) return '';
   try {
     const parsed = new URL(value);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
+    return parsed.origin;
   } catch {
-    return false;
+    return '';
   }
 }
 
+const supabaseOrigin = normalizeSupabaseOrigin(rawUrl);
+
 export const isSupabaseConfigured: boolean =
-  isValidHttpUrl(rawUrl) &&
+  Boolean(supabaseOrigin) &&
   rawAnonKey.length > 20 &&
   !rawAnonKey.includes('YOUR_SUPABASE_ANON_KEY');
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? createClient(rawUrl, rawAnonKey, {
+  ? createClient(supabaseOrigin, rawAnonKey, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,

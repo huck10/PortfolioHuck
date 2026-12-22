@@ -75,12 +75,12 @@ To upload assets from the upcoming admin dashboard:
 
 ## 5. Create Your Admin Account (For Dashboard & RLS Mutations)
 
-1. In **Supabase Dashboard → Authentication → Users**, invite or create your admin account (e.g., `karlbalaton2@gmail.com`).
+1. In **Supabase Dashboard → Authentication → Users**, invite or create your admin account (e.g., `karlbalaton10@gmail.com`).
 2. Copy the new user's **UUID** from the Users table and register them in `public.admin_users`:
 
 ```sql
 INSERT INTO public.admin_users (user_id, email, role)
-VALUES ('YOUR-AUTH-USER-UUID', 'karlbalaton2@gmail.com', 'super_admin')
+VALUES ('YOUR-AUTH-USER-UUID', 'karlbalaton10@gmail.com', 'super_admin')
 ON CONFLICT (user_id) DO NOTHING;
 ```
 
