@@ -523,14 +523,19 @@ export async function submitContactInquiry(
     | { ok?: boolean; persisted?: boolean; emailed?: boolean; message?: string; error?: string }
     | null;
 
-  if (!response.ok) {
-    throw new Error(data?.error || 'Unable to submit inquiry. Please try again.');
+  if (!response.ok || !data?.ok) {
+    throw new Error(
+      data?.error ||
+        (response.status === 404 || response.status === 405
+          ? 'The contact API endpoint is not deployed on this host yet. Please use Open in Gmail or Copy draft below.'
+          : 'Unable to submit inquiry. Please try again.')
+    );
   }
 
   return {
     ok: true,
-    persisted: Boolean(data?.persisted),
-    emailed: Boolean(data?.emailed),
-    message: data?.message || 'Inquiry received and validated.',
+    persisted: Boolean(data.persisted),
+    emailed: Boolean(data.emailed),
+    message: data.message || 'Inquiry received and validated.',
   };
 }
