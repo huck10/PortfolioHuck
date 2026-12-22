@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpDown, ArrowUpRight, ChevronDown, FileText } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { CredentialType } from '../data/portfolio';
 import { EDITORIAL_EASE, ScrollReveal } from './ScrollReveal';
@@ -20,6 +20,9 @@ export function Achievements() {
   const [activeFilter, setActiveFilter] = useState<CredentialType>('All');
   const [sortOrder, setSortOrder] = useState<'newest' | 'chronological'>('newest');
   const [expandedId, setExpandedId] = useState<string | null>(credentials[0]?.id ?? null);
+  const [lineProgress, setLineProgress] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
+  const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (credentials.length > 0 && !credentials.some((c) => c.id === expandedId)) {
@@ -37,6 +40,32 @@ export function Achievements() {
       sortOrder === 'newest' ? b.sortOrder - a.sortOrder : a.sortOrder - b.sortOrder
     );
   }, [credentials, activeFilter, sortOrder]);
+
+  useEffect(() => {
+    if (shouldReduceMotion) {
+      setLineProgress(1);
+      return;
+    }
+    const panel = document.getElementById('main-panel');
+    const update = () => {
+      const node = listRef.current;
+      if (!node) return;
+      const rect = node.getBoundingClientRect();
+      const viewH = window.innerHeight || 800;
+      const start = viewH * 0.8;
+      const ratio = (start - rect.top) / Math.max(rect.height, 1);
+      setLineProgress(Math.max(0.08, Math.min(1, ratio)));
+    };
+    update();
+    panel?.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update, { passive: true });
+    return () => {
+      panel?.removeEventListener('scroll', update);
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [filtered.length, shouldReduceMotion]);
 
   return (
     <section
@@ -84,7 +113,7 @@ export function Achievements() {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveFilter(tab)}
-                  className={`relative min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`tactile-press relative min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                     isActive
                       ? 'text-white'
                       : 'bg-[var(--white)] text-[var(--muted)] border border-[var(--line)] hover:border-[var(--line-strong)] hover:text-[var(--navy)]'
@@ -124,15 +153,37 @@ export function Achievements() {
           ))}
         </div>
       ) : (
-        <div className="space-y-3">
-          {filtered.map((item) => {
+        <div ref={listRef} className="relative pl-6 sm:pl-8 space-y-3">
+          {/* Static base rail */}
+          <span
+            aria-hidden="true"
+            className="absolute left-[7px] sm:left-[9px] top-3 bottom-3 w-[2px] rounded-full bg-[var(--line)]"
+          />
+          {/* Scroll-drawing active accent rail */}
+          <span
+            aria-hidden="true"
+            style={{ transform: `scaleY(${lineProgress})` }}
+            className="absolute left-[7px] sm:left-[9px] top-3 bottom-3 w-[2px] rounded-full bg-[var(--accent)] origin-top transition-transform duration-150 ease-out"
+          />
+
+          {filtered.map((item, idx) => {
             const isExpanded = expandedId === item.id;
+            const nodeThreshold = filtered.length > 1 ? idx / (filtered.length - 1) : 0;
+            const lit = isExpanded || lineProgress >= nodeThreshold * 0.92;
             return (
               <div
                 id={`credential-${item.id}`}
                 key={item.id}
-                className="bento-card overflow-hidden transition-colors"
+                className="relative bento-card overflow-visible transition-colors"
               >
+                <span
+                  aria-hidden="true"
+                  className={`absolute -left-[22px] sm:-left-[28px] top-7 w-3 h-3 rounded-full border-2 transition-colors duration-200 ${
+                    lit
+                      ? 'bg-[var(--accent)] border-[var(--cream)] shadow-[0_0_0_3px_rgba(var(--accent-rgb),0.18)]'
+                      : 'bg-[var(--paper)] border-[var(--line-strong)]'
+                  }`}
+                />
                 <button
                   type="button"
                   onClick={() => setExpandedId((prev) => (prev === item.id ? null : item.id))}

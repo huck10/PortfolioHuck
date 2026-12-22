@@ -248,7 +248,7 @@ VALUES
   'https://huckkk.itch.io/whos-the-tagger',
   'Play on Itch.io',
   'Completed',
-  true,
+  false,
   true,
   3
 ),
@@ -345,7 +345,7 @@ VALUES
   'https://maxmaxstudio.itch.io/get-iced',
   'Play on Itch.io',
   'Completed',
-  false,
+  true,
   true,
   5
 ),

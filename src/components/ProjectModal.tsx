@@ -4,9 +4,11 @@ import {
   ArrowRight,
   ArrowUpRight,
   Bookmark,
+  Check,
   Code2,
   Film,
   Image as ImageIcon,
+  Link2,
   Maximize2,
   Pause,
   Play,
@@ -28,6 +30,62 @@ interface ProjectModalProps {
   hasMultiple: boolean;
   isBookmarked?: boolean;
   onToggleBookmark?: (projectId: string) => void;
+  onCopyLink?: (projectId: string) => void;
+}
+
+interface FlowNode {
+  step: string;
+  label: string;
+  detail: string;
+}
+
+function getArchitectureFlow(project: ProjectItem): FlowNode[] {
+  switch (project.id) {
+    case 'my-signpal':
+      return [
+        { step: '01', label: 'Webcam Feed', detail: 'Live hand & pose capture' },
+        { step: '02', label: 'MediaPipe', detail: '21-point landmark tracking' },
+        { step: '03', label: 'Unity C#', detail: 'Gesture recognition & feedback' },
+        { step: '04', label: 'Progress Data', detail: 'Lessons, quizzes & scores' },
+      ];
+    case 'daldal':
+      return [
+        { step: '01', label: 'Host / Clients', detail: 'Multiplayer lobby & roles' },
+        { step: '02', label: 'Disguise Sync', detail: 'Prop state & transform updates' },
+        { step: '03', label: 'Match Loop', detail: 'Timers, spotting & rounds' },
+        { step: '04', label: '3D Assets', detail: 'Custom Maya blockout props' },
+      ];
+    case 'tabi-tabi-po':
+      return [
+        { step: '01', label: 'Player Input', detail: 'Stealth movement & audio cues' },
+        { step: '02', label: 'AI Director', detail: 'Folklore entity patrol states' },
+        { step: '03', label: 'Environment', detail: 'Lighting & tension triggers' },
+        { step: '04', label: 'Unity Build', detail: 'Polished playable showcase' },
+      ];
+    case 'get-iced':
+      return [
+        { step: '01', label: 'Controls', detail: 'Slippery momentum physics' },
+        { step: '02', label: 'Level Rules', detail: 'Hazards, timing & scoring' },
+        { step: '03', label: 'Game Feel', detail: 'SFX, hitstop & camera juice' },
+        { step: '04', label: 'Build Loop', detail: 'Instant restart & progression' },
+      ];
+    case 'whos-the-tagger':
+      return [
+        { step: '01', label: 'Role Assign', detail: 'Hidden tagger & runners' },
+        { step: '02', label: 'Round Timer', detail: 'Deception & chase pacing' },
+        { step: '03', label: 'Collision Sync', detail: 'Tag transfer & win checks' },
+        { step: '04', label: 'HUD Feedback', detail: 'Clarity & match summary' },
+      ];
+    default: {
+      const stack = project.technologies.slice(0, 3);
+      return [
+        { step: '01', label: 'Input / Core', detail: stack[0] ?? 'Core logic' },
+        { step: '02', label: 'Systems', detail: stack[1] ?? 'State & mechanics' },
+        { step: '03', label: 'Presentation', detail: stack[2] ?? 'UI & polish' },
+        { step: '04', label: 'Delivery', detail: project.status },
+      ];
+    }
+  }
 }
 
 export function ProjectModal({
@@ -38,6 +96,7 @@ export function ProjectModal({
   hasMultiple,
   isBookmarked = false,
   onToggleBookmark,
+  onCopyLink,
 }: ProjectModalProps) {
   const [activeTab, setActiveTab] = useState<
     'overview' | 'contributions' | 'architecture' | 'breakdown'
@@ -45,8 +104,12 @@ export function ProjectModal({
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [previewPlaying, setPreviewPlaying] = useState(true);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const stripDragRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
+  const [isDraggingStrip, setIsDraggingStrip] = useState(false);
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -54,6 +117,7 @@ export function ProjectModal({
     setActiveMediaIndex(0);
     setPreviewPlaying(true);
     setLightboxIndex(null);
+    setLinkCopied(false);
   }, [project?.id]);
 
   const isOpen = Boolean(project);
@@ -153,6 +217,25 @@ export function ProjectModal({
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
+                {onCopyLink && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onCopyLink(project.id);
+                      setLinkCopied(true);
+                      window.setTimeout(() => setLinkCopied(false), 1800);
+                    }}
+                    aria-label="Copy shareable project link"
+                    title={linkCopied ? 'Link copied!' : 'Copy shareable link'}
+                    className="tactile-press w-9 h-9 rounded-full inline-flex items-center justify-center bg-[var(--cream)] border border-[var(--line)] text-[var(--navy)] hover:border-[var(--line-strong)] cursor-pointer transition-colors"
+                  >
+                    {linkCopied ? (
+                      <Check className="w-4 h-4 text-[var(--success)]" />
+                    ) : (
+                      <Link2 className="w-4 h-4" />
+                    )}
+                  </button>
+                )}
                 {onToggleBookmark && (
                   <button
                     type="button"
@@ -160,7 +243,7 @@ export function ProjectModal({
                     aria-pressed={isBookmarked}
                     aria-label={isBookmarked ? 'Remove bookmark' : 'Save to shortlist'}
                     title={isBookmarked ? 'Saved in shortlist' : 'Save to shortlist'}
-                    className={`w-9 h-9 rounded-full inline-flex items-center justify-center border cursor-pointer transition-colors ${
+                    className={`tactile-press w-9 h-9 rounded-full inline-flex items-center justify-center border cursor-pointer transition-colors ${
                       isBookmarked
                         ? 'bg-[var(--accent)]/15 border-[var(--accent)] text-[var(--accent-ink)]'
                         : 'bg-[var(--cream)] border-[var(--line)] text-[var(--navy)] hover:border-[var(--line-strong)]'
@@ -328,14 +411,53 @@ export function ProjectModal({
                   </div>
 
                   {galleryItems.length > 1 && (
-                    <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                    <div
+                      ref={stripRef}
+                      onPointerDown={(e) => {
+                        const el = stripRef.current;
+                        if (!el) return;
+                        stripDragRef.current = {
+                          active: true,
+                          startX: e.clientX,
+                          scrollLeft: el.scrollLeft,
+                          moved: false,
+                        };
+                        setIsDraggingStrip(true);
+                      }}
+                      onPointerMove={(e) => {
+                        const el = stripRef.current;
+                        if (!el || !stripDragRef.current.active) return;
+                        const dx = e.clientX - stripDragRef.current.startX;
+                        if (Math.abs(dx) > 5) stripDragRef.current.moved = true;
+                        el.scrollLeft = stripDragRef.current.scrollLeft - dx;
+                      }}
+                      onPointerUp={() => {
+                        stripDragRef.current.active = false;
+                        setIsDraggingStrip(false);
+                      }}
+                      onPointerLeave={() => {
+                        stripDragRef.current.active = false;
+                        setIsDraggingStrip(false);
+                      }}
+                      onPointerCancel={() => {
+                        stripDragRef.current.active = false;
+                        setIsDraggingStrip(false);
+                      }}
+                      className={`scrub-strip flex items-center gap-2 overflow-x-auto pb-1 select-none ${
+                        isDraggingStrip ? 'is-dragging' : ''
+                      }`}
+                    >
                       {galleryItems.map((media, idx) => {
                         const isSelected = idx === activeMediaIndex;
                         return (
                           <button
                             key={media.id}
                             type="button"
-                            onClick={() => setActiveMediaIndex(idx)}
+                            draggable={false}
+                            onClick={() => {
+                              if (stripDragRef.current.moved) return;
+                              setActiveMediaIndex(idx);
+                            }}
                             aria-pressed={isSelected}
                             className={`flex items-center gap-2 pr-3 pl-1 py-1 rounded-[12px] border text-left transition-all shrink-0 cursor-pointer ${
                               isSelected
@@ -343,7 +465,7 @@ export function ProjectModal({
                                 : 'bg-[var(--cream)] border-[var(--line)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--navy)]'
                             }`}
                           >
-                            <div className="w-11 h-8 rounded-[8px] overflow-hidden bg-[#141418] shrink-0">
+                            <div className="w-11 h-8 rounded-[8px] overflow-hidden bg-[#141418] shrink-0 pointer-events-none">
                               <MediaFrame
                                 src={media.src}
                                 alt={media.alt}
@@ -353,7 +475,7 @@ export function ProjectModal({
                                 className="w-full h-full"
                               />
                             </div>
-                            <span className="inline-flex items-center gap-1 text-[11px] font-mono">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-mono pointer-events-none">
                               {media.kind === 'preview' ? (
                                 <Film className="w-3 h-3" />
                               ) : (
@@ -494,37 +616,69 @@ export function ProjectModal({
               )}
 
               {activeTab === 'architecture' && (
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
-                  <div className="lg:col-span-8 space-y-3">
+                <div className="space-y-6">
+                  {/* Visual System / Architecture Flow Diagram */}
+                  <div className="space-y-2.5">
                     <h3 className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent-ink)]">
-                      Technical Notes
+                      System Flow
                     </h3>
-                    <ul className="space-y-2.5">
-                      {project.architecture.map((point, idx) => (
-                        <li
-                          key={idx}
-                          className="flex items-start gap-2.5 text-sm leading-[1.6] text-[var(--navy)]"
-                        >
-                          <span className="font-mono text-xs text-[var(--accent-ink)] mt-0.5">—</span>
-                          <span>{point}</span>
-                        </li>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                      {getArchitectureFlow(project).map((node, idx, arr) => (
+                        <div key={node.step} className="relative flex items-stretch">
+                          <div className="flex-1 p-3.5 rounded-[14px] bg-[var(--cream)] border border-[var(--line)] flex flex-col gap-1">
+                            <span className="font-mono text-[10px] text-[var(--accent-ink)] font-semibold">
+                              {node.step}
+                            </span>
+                            <p className="text-xs font-bold text-[var(--navy)]">{node.label}</p>
+                            <p className="text-[11px] text-[var(--muted)] leading-snug">
+                              {node.detail}
+                            </p>
+                          </div>
+                          {idx < arr.length - 1 && (
+                            <span
+                              aria-hidden="true"
+                              className="hidden lg:flex items-center justify-center w-4 -mr-2 text-[var(--accent-ink)] shrink-0 z-10"
+                            >
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </span>
+                          )}
+                        </div>
                       ))}
-                    </ul>
+                    </div>
                   </div>
 
-                  <div className="lg:col-span-4 space-y-3 p-4 rounded-[16px] bg-[var(--cream)] border border-[var(--line)]">
-                    <h3 className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent-ink)]">
-                      Tech Stack
-                    </h3>
-                    <div className="flex flex-wrap gap-1.5">
-                      {project.technologies.map((tech) => (
-                        <span
-                          key={tech}
-                          className="px-2.5 py-1 rounded-full bg-[var(--white)] border border-[var(--line)] text-xs font-medium text-[var(--navy)]"
-                        >
-                          {tech}
-                        </span>
-                      ))}
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
+                    <div className="lg:col-span-8 space-y-3">
+                      <h3 className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent-ink)]">
+                        Technical Notes
+                      </h3>
+                      <ul className="space-y-2.5">
+                        {project.architecture.map((point, idx) => (
+                          <li
+                            key={idx}
+                            className="flex items-start gap-2.5 text-sm leading-[1.6] text-[var(--navy)]"
+                          >
+                            <span className="font-mono text-xs text-[var(--accent-ink)] mt-0.5">—</span>
+                            <span>{point}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="lg:col-span-4 space-y-3 p-4 rounded-[16px] bg-[var(--cream)] border border-[var(--line)]">
+                      <h3 className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent-ink)]">
+                        Tech Stack
+                      </h3>
+                      <div className="flex flex-wrap gap-1.5">
+                        {project.technologies.map((tech) => (
+                          <span
+                            key={tech}
+                            className="px-2.5 py-1 rounded-full bg-[var(--white)] border border-[var(--line)] text-xs font-medium text-[var(--navy)]"
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>

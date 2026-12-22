@@ -99,7 +99,7 @@ export function CommandPalette({
     const pages: CommandItem[] = [
       { id: 'pg-home', group: 'Pages', label: 'Home', subtitle: 'Bento dashboard overview', keywords: 'home dashboard main overview', icon: Home, action: () => { onNavigate('home'); onClose(); } },
       { id: 'pg-projects', group: 'Pages', label: 'Projects', subtitle: `${data.projects.length} games & web builds`, keywords: 'projects games web unity work', icon: FolderKanban, action: () => { onNavigate('projects'); onClose(); } },
-      { id: 'pg-diorama', group: 'Pages', label: '3D Diorama', subtitle: 'Barlin Street, Get Iced & My SignPal', keywords: '3d diorama threejs barlin porta mariae cathedral plaza statue', icon: Box, action: () => { onNavigate('diorama'); onClose(); } },
+      { id: 'pg-diorama', group: 'Pages', label: '3D Diorama', subtitle: 'Barlin Street, Porta Mariae & Plaza Barlin', keywords: '3d diorama threejs barlin porta mariae cathedral plaza statue', icon: Box, action: () => { onNavigate('diorama'); onClose(); } },
       { id: 'pg-skills', group: 'Pages', label: 'Skills & Tools', subtitle: `${data.skills.length} technical disciplines`, keywords: 'skills tools stack languages', icon: Wrench, action: () => { onNavigate('skills'); onClose(); } },
       { id: 'pg-about', group: 'Pages', label: 'About', subtitle: 'Bio, education & focus areas', keywords: 'about bio education school', icon: User, action: () => { onNavigate('about'); onClose(); } },
       { id: 'pg-awards', group: 'Pages', label: 'Awards & Timeline', subtitle: `${data.credentials.length} recognition & role entries`, keywords: 'awards timeline experience certificates', icon: Award, action: () => { onNavigate('awards'); onClose(); } },

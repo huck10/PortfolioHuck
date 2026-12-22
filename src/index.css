@@ -53,6 +53,50 @@
   --error: #f07167;
 }
 
+/* Custom Accent Palette Overrides */
+[data-accent="ember"] {
+  --accent: #c45123;
+  --accent-hover: #dc6838;
+  --accent-ink: #b84418;
+  --accent-rgb: 196, 81, 35;
+}
+
+[data-theme="dark"][data-accent="ember"] {
+  --accent: #d96b3c;
+  --accent-hover: #ea8356;
+  --accent-ink: #f3956c;
+  --accent-rgb: 217, 107, 60;
+}
+
+[data-accent="emerald"] {
+  --accent: #16794f;
+  --accent-hover: #209362;
+  --accent-ink: #126b45;
+  --accent-rgb: 22, 121, 79;
+}
+
+[data-theme="dark"][data-accent="emerald"] {
+  --accent: #2ba16e;
+  --accent-hover: #42b985;
+  --accent-ink: #5ed09d;
+  --accent-rgb: 43, 161, 110;
+}
+
+/* View Transitions radial theme circle reveal */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.theme-vt-active::view-transition-old(root) {
+  z-index: 1;
+}
+
+.theme-vt-active::view-transition-new(root) {
+  z-index: 9999;
+}
+
 @layer base {
   html,
   body,
@@ -68,6 +112,22 @@
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
     transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  /* Subtle ambient paper grain overlay for editorial print depth */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 95;
+    opacity: 0.022;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+  }
+
+  [data-theme="dark"] body::before {
+    opacity: 0.028;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -91,6 +151,55 @@
     border-color 0.2s ease,
     box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
     background-color 0.25s ease;
+}
+
+.bento-card-interactive {
+  position: relative;
+  --mx: 50%;
+  --my: 50%;
+}
+
+.bento-card-interactive::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--mx) var(--my),
+    rgba(var(--accent-rgb), 0.11),
+    transparent 62%
+  );
+  transition: opacity 0.28s ease;
+  z-index: 0;
+}
+
+.bento-card-interactive::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    260px circle at var(--mx) var(--my),
+    rgba(var(--accent-rgb), 0.45),
+    transparent 60%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  transition: opacity 0.28s ease;
+  z-index: 2;
+}
+
+.bento-card-interactive:hover::before,
+.bento-card-interactive:hover::after {
+  opacity: 1;
 }
 
 .bento-card-interactive:hover {
@@ -166,4 +275,33 @@
   .bento-card-interactive:hover {
     transform: none;
   }
+  .bento-card-interactive::before,
+  .bento-card-interactive::after {
+    display: none;
+  }
+}
+
+/* Tactile spring press for pill chips and action buttons */
+.tactile-press {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.tactile-press:active {
+  transform: scale(0.95);
+}
+
+/* Drag-to-scrub strip helper */
+.scrub-strip {
+  cursor: grab;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.scrub-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.scrub-strip.is-dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
 }

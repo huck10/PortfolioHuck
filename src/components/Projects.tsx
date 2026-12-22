@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   Bookmark,
   CalendarClock,
+  ChevronDown,
   GitCompare,
   LayoutGrid,
   List,
@@ -15,10 +16,13 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { ProjectCategory, ProjectItem, ProjectSortOption } from '../data/portfolio';
+import { HoverGalleryPreview } from './HoverGalleryPreview';
 import { InteractiveGameCover } from './InteractiveGameCover';
+import { MagneticButton } from './MagneticButton';
 import { ProjectCompareDrawer } from './ProjectCompareDrawer';
 import { EDITORIAL_EASE, ScrollReveal } from './ScrollReveal';
 import { StatusIndicator } from './StatusIndicator';
+import { TiltFrame3D } from './TiltFrame3D';
 
 const CATEGORIES: ProjectCategory[] = [
   'All Projects',
@@ -102,6 +106,7 @@ export function Projects({
   const [sortBy, setSortBy] = useState<ProjectSortOption>('featured');
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'timeline'>('grid');
   const [compareOpen, setCompareOpen] = useState(false);
+  const [showArchive, setShowArchive] = useState(false);
 
   useEffect(() => {
     if (initialSearchQuery) {
@@ -152,8 +157,27 @@ export function Projects({
   }, [projects, activeCategory, normalizedQuery, sortBy, bookmarks]);
 
   const visibleIds = useMemo(() => filteredProjects.map((p) => p.id), [filteredProjects]);
-  const featuredProject = filteredProjects[0] ?? null;
-  const secondaryProjects = filteredProjects.slice(1);
+  const useCuratedSplit =
+    viewMode === 'grid' &&
+    activeCategory === 'All Projects' &&
+    normalizedQuery.length === 0 &&
+    sortBy === 'featured' &&
+    filteredProjects.some((p) => p.featured) &&
+    filteredProjects.some((p) => !p.featured);
+  const showcaseProjects = useMemo(
+    () => (useCuratedSplit ? filteredProjects.filter((p) => p.featured) : filteredProjects),
+    [useCuratedSplit, filteredProjects]
+  );
+  const archiveProjects = useMemo(
+    () => (useCuratedSplit ? filteredProjects.filter((p) => !p.featured) : []),
+    [useCuratedSplit, filteredProjects]
+  );
+  const featuredProject = showcaseProjects[0] ?? null;
+  const secondaryProjects = showcaseProjects.slice(1);
+  const archivePreviewTitles = useMemo(
+    () => archiveProjects.slice(0, 3).map((p) => p.title).join(', '),
+    [archiveProjects]
+  );
   const comparedProjects = useMemo(
     () => compareIds.map((id) => projects.find((p) => p.id === id)).filter((p): p is ProjectItem => Boolean(p)),
     [compareIds, projects]
@@ -193,8 +217,8 @@ export function Projects({
               Projects
             </h2>
             <p className="text-[14.5px] sm:text-[15px] text-[var(--muted)] leading-[1.6]">
-              Games built in Unity, hand-tracking prototypes, and web apps. Click any project to
-              inspect screenshots, roles, and technical notes.
+              Strongest builds up front—with earlier games and experiments tucked into the archive
+              below. Click any project to inspect screenshots, roles, and technical notes.
             </p>
           </div>
 
@@ -209,7 +233,7 @@ export function Projects({
               onClick={() => setViewMode('grid')}
               aria-pressed={viewMode === 'grid'}
               aria-label="Grid view"
-              className={`h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`tactile-press h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 viewMode === 'grid'
                   ? 'bg-[var(--accent)] text-white'
                   : 'text-[var(--muted)] hover:text-[var(--navy)]'
@@ -223,7 +247,7 @@ export function Projects({
               onClick={() => setViewMode('list')}
               aria-pressed={viewMode === 'list'}
               aria-label="Compact list view"
-              className={`h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`tactile-press h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 viewMode === 'list'
                   ? 'bg-[var(--accent)] text-white'
                   : 'text-[var(--muted)] hover:text-[var(--navy)]'
@@ -237,7 +261,7 @@ export function Projects({
               onClick={() => setViewMode('timeline')}
               aria-pressed={viewMode === 'timeline'}
               aria-label="Timeline view"
-              className={`h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`tactile-press h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 viewMode === 'timeline'
                   ? 'bg-[var(--accent)] text-white'
                   : 'text-[var(--muted)] hover:text-[var(--navy)]'
@@ -272,7 +296,7 @@ export function Projects({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveCategory(category)}
-                  className={`relative min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                  className={`tactile-press relative min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
                     isActive
                       ? 'text-white'
                       : 'bg-[var(--white)] text-[var(--muted)] border border-[var(--line)] hover:border-[var(--line-strong)] hover:text-[var(--navy)]'
@@ -333,7 +357,9 @@ export function Projects({
 
             <div className="flex items-center justify-between sm:justify-end gap-3">
               <p className="font-mono text-xs text-[var(--muted)] tabular-nums">
-                {filteredProjects.length} / {projects.length} shown
+                {useCuratedSplit && !showArchive
+                  ? `${showcaseProjects.length} featured · ${archiveProjects.length} archived`
+                  : `${filteredProjects.length} / ${projects.length} shown`}
               </p>
 
               <div className="relative inline-flex items-center">
@@ -586,8 +612,9 @@ export function Projects({
               transition={{ duration: 0.22, ease: EDITORIAL_EASE }}
               className="space-y-6"
             >
-              {/* Featured Lead Project Card */}
+              {/* Featured Lead Project Card with subtle focal 3D tilt */}
               {featuredProject && (
+                <TiltFrame3D maxTilt={2.2}>
                 <article className="bento-card bento-card-interactive group p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
                   <div className="lg:col-span-7">
                     <button
@@ -604,11 +631,8 @@ export function Projects({
                           featuredProject.aspect === '4:3' ? 'aspect-[4/3]' : 'aspect-[16/9]'
                         }`}
                       >
-                        <InteractiveGameCover
-                          projectId={featuredProject.id}
-                          src={featuredProject.image}
-                          alt={featuredProject.imageAlt}
-                          fallbackTitle={featuredProject.title}
+                        <HoverGalleryPreview
+                          project={featuredProject}
                           variant="featured"
                           priority
                           ambientBackdrop={!isWebCategory(featuredProject.category)}
@@ -679,15 +703,14 @@ export function Projects({
                     )}
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <motion.button
-                        whileTap={{ scale: 0.96 }}
-                        type="button"
+                      <MagneticButton
                         onClick={() => onOpenProject(featuredProject.id, visibleIds)}
+                        strength={0.2}
                         className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--accent)] text-white text-xs font-semibold hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
                       >
                         <span>View details</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
-                      </motion.button>
+                      </MagneticButton>
                       {onToggleBookmark && (
                         <button
                           type="button"
@@ -723,12 +746,30 @@ export function Projects({
                     </div>
                   </div>
                 </article>
+                </TiltFrame3D>
               )}
 
-              {/* Secondary Bento Grid */}
+              {/* Secondary Bento Grid (balanced 3+2 on xl for 5 cards; 2x2 for 4; 3-col otherwise) */}
               {secondaryProjects.length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {secondaryProjects.map((project: ProjectItem, idx: number) => (
+                <div
+                  className={`grid grid-cols-1 md:grid-cols-2 ${
+                    useCuratedSplit && secondaryProjects.length === 4
+                      ? ''
+                      : useCuratedSplit && secondaryProjects.length === 5
+                      ? 'xl:grid-cols-6'
+                      : 'xl:grid-cols-3'
+                  } gap-4`}
+                >
+                  {secondaryProjects.map((project: ProjectItem, idx: number) => {
+                    const isBalancedFive = useCuratedSplit && secondaryProjects.length === 5;
+                    const spanClass = isBalancedFive
+                      ? idx < 3
+                        ? 'xl:col-span-2'
+                        : idx === 3
+                        ? 'xl:col-span-3'
+                        : 'md:col-span-2 xl:col-span-3'
+                      : '';
+                    return (
                     <motion.article
                       key={project.id}
                       initial={{ opacity: 0, y: 12 }}
@@ -738,7 +779,7 @@ export function Projects({
                         delay: Math.min(idx * 0.035, 0.24),
                         ease: EDITORIAL_EASE,
                       }}
-                      className="bento-card bento-card-interactive group p-4 flex flex-col gap-3.5"
+                      className={`bento-card bento-card-interactive group p-4 flex flex-col gap-3.5 ${spanClass}`}
                     >
                       <button
                         type="button"
@@ -754,11 +795,8 @@ export function Projects({
                             project.aspect === '4:3' ? 'aspect-[4/3]' : 'aspect-[16/9]'
                           }`}
                         >
-                          <InteractiveGameCover
-                            projectId={project.id}
-                            src={project.image}
-                            alt={project.imageAlt}
-                            fallbackTitle={project.title}
+                          <HoverGalleryPreview
+                            project={project}
                             variant="card"
                             ambientBackdrop={!isWebCategory(project.category)}
                           />
@@ -845,7 +883,173 @@ export function Projects({
                         </div>
                       </div>
                     </motion.article>
-                  ))}
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Collapsible Archive Section for Smaller / Earlier Projects */}
+              {useCuratedSplit && archiveProjects.length > 0 && (
+                <div className="space-y-4 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowArchive((prev) => !prev)}
+                    aria-expanded={showArchive}
+                    className="bento-card bento-card-interactive w-full p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left cursor-pointer"
+                  >
+                    <div className="space-y-0.5 min-w-0">
+                      <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent-ink)]">
+                        More Games &amp; Archive
+                      </p>
+                      <h3 className="text-base sm:text-[17px] font-bold text-[var(--navy)]">
+                        {archiveProjects.length} supporting &amp; earlier builds
+                      </h3>
+                      <p className="text-xs text-[var(--muted)] truncate">
+                        Includes {archivePreviewTitles}
+                        {archiveProjects.length > 3 ? ', and more' : ''}
+                      </p>
+                    </div>
+                    <span className="self-start sm:self-auto min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[var(--cream)] border border-[var(--line)] text-xs font-semibold text-[var(--navy)] shrink-0">
+                      <span>{showArchive ? 'Hide Archive' : `Show Archive (${archiveProjects.length})`}</span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                          showArchive ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </span>
+                  </button>
+
+                  <AnimatePresence initial={false}>
+                    {showArchive && (
+                      <motion.div
+                        key="archive-grid"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.24, ease: EDITORIAL_EASE }}
+                        className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
+                      >
+                        {archiveProjects.map((project: ProjectItem, idx: number) => (
+                          <motion.article
+                            key={project.id}
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{
+                              duration: 0.26,
+                              delay: Math.min(idx * 0.03, 0.21),
+                              ease: EDITORIAL_EASE,
+                            }}
+                            className="bento-card bento-card-interactive group p-4 flex flex-col gap-3.5"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => onOpenProject(project.id, visibleIds)}
+                              aria-label={`Open ${project.title}`}
+                              className="flex flex-col w-full rounded-[14px] overflow-hidden border border-[var(--line)] bg-[var(--cream)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                            >
+                              {isWebCategory(project.category) && (
+                                <WebViewportChrome {...getWebChromeMeta(project)} />
+                              )}
+                              <div
+                                className={`relative w-full overflow-hidden ${
+                                  project.aspect === '4:3' ? 'aspect-[4/3]' : 'aspect-[16/9]'
+                                }`}
+                              >
+                                <InteractiveGameCover
+                                  projectId={project.id}
+                                  src={project.image}
+                                  alt={project.imageAlt}
+                                  fallbackTitle={project.title}
+                                  variant="card"
+                                  ambientBackdrop={!isWebCategory(project.category)}
+                                />
+                              </div>
+                            </button>
+
+                            <div className="flex flex-col flex-1 gap-2">
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span className="font-mono text-[var(--accent-ink)] text-[11px]">
+                                  {project.category}
+                                </span>
+                                <span className="font-mono tabular-nums text-[var(--muted)] text-[11px]">
+                                  {project.year}
+                                </span>
+                              </div>
+
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                  <h3 className="text-[16px] font-bold leading-tight tracking-[-0.015em] text-[var(--navy)]">
+                                    <button
+                                      type="button"
+                                      onClick={() => onOpenProject(project.id, visibleIds)}
+                                      className="text-left hover:text-[var(--accent-ink)] transition-colors cursor-pointer"
+                                    >
+                                      {project.title}
+                                    </button>
+                                  </h3>
+                                  <p className="text-xs text-[var(--muted)] mt-0.5 line-clamp-1">
+                                    {project.subtitle}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenProject(project.id, visibleIds)}
+                                  aria-label={`Inspect ${project.title}`}
+                                  className="w-8 h-8 rounded-full bg-[var(--tint)] inline-flex items-center justify-center text-[var(--navy)] group-hover:bg-[var(--accent)] group-hover:text-white transition-colors shrink-0 cursor-pointer"
+                                >
+                                  <ArrowUpRight className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+
+                              <p className="text-[12.5px] leading-[1.55] text-[var(--muted)] line-clamp-2">
+                                {project.summary}
+                              </p>
+
+                              <div className="mt-auto pt-2.5 border-t border-[var(--line)] flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--muted)]">
+                                <span className="truncate">
+                                  {project.technologies.slice(0, 2).join(' · ')}
+                                </span>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  {onToggleBookmark && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onToggleBookmark(project.id)}
+                                      aria-pressed={bookmarks.includes(project.id)}
+                                      title={bookmarks.includes(project.id) ? 'Saved' : 'Save to shortlist'}
+                                      className={`w-7 h-7 rounded-full border grid place-items-center cursor-pointer transition-colors ${
+                                        bookmarks.includes(project.id)
+                                          ? 'bg-[var(--accent)]/15 border-[var(--accent)] text-[var(--accent-ink)]'
+                                          : 'bg-[var(--cream)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--navy)]'
+                                      }`}
+                                    >
+                                      <Bookmark
+                                        className={`w-3 h-3 ${bookmarks.includes(project.id) ? 'fill-current' : ''}`}
+                                      />
+                                    </button>
+                                  )}
+                                  {onToggleCompare && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onToggleCompare(project.id)}
+                                      aria-pressed={compareIds.includes(project.id)}
+                                      title={compareIds.includes(project.id) ? 'Pinned for compare' : 'Pin to compare'}
+                                      className={`w-7 h-7 rounded-full border grid place-items-center cursor-pointer transition-colors ${
+                                        compareIds.includes(project.id)
+                                          ? 'bg-[var(--navy)] border-[var(--navy)] text-[var(--cream)]'
+                                          : 'bg-[var(--cream)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--navy)]'
+                                      }`}
+                                    >
+                                      <GitCompare className="w-3 h-3" />
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </motion.article>
+                        ))}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               )}
             </motion.div>

@@ -89,7 +89,6 @@ export function ImageLightbox({
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    if (zoom <= 1) return;
     e.stopPropagation();
     dragRef.current = {
       active: true,
@@ -102,15 +101,24 @@ export function ImageLightbox({
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!dragRef.current.active) return;
+    if (!dragRef.current.active || zoom <= 1) return;
     setPan({
       x: dragRef.current.origX + (e.clientX - dragRef.current.startX),
       y: dragRef.current.origY + (e.clientY - dragRef.current.startY),
     });
   };
 
-  const handlePointerUp = () => {
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (!dragRef.current.active) return;
+    const dx = e.clientX - dragRef.current.startX;
     dragRef.current.active = false;
+    if (zoom <= 1 && hasMultiple && index !== null && Math.abs(dx) > 60) {
+      if (dx < 0) {
+        onChangeIndex((index + 1) % items.length);
+      } else {
+        onChangeIndex((index - 1 + items.length) % items.length);
+      }
+    }
   };
 
   const isLight = current?.src.includes('Q__2__154402b1') ?? false;

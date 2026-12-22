@@ -1,9 +1,12 @@
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
   Award,
   Box,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   FileText,
   FolderKanban,
@@ -11,9 +14,12 @@ import {
   MessageSquare,
   Wrench,
 } from 'lucide-react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { InteractiveGameCover } from './InteractiveGameCover';
+import { GitHubActivityTile } from './GitHubActivityTile';
+import { MagneticButton } from './MagneticButton';
+import { AnimatedCounter } from './AnimatedCounter';
 import type { PageId } from './ProfileRail';
 
 interface BentoHomeProps {
@@ -83,14 +89,41 @@ export function BentoHome({
   const credentials = data.credentials;
   const skills = data.skills;
 
-  const spotlight = projects.find((p) => p.id === 'tabi-tabi-po') ?? projects[0];
+  const spotlightPool = useMemo(() => {
+    const preferredOrder = ['daldal', 'my-signpal', 'tabi-tabi-po', 'get-iced'];
+    const picked = preferredOrder
+      .map((id) => projects.find((p) => p.id === id))
+      .filter((p): p is (typeof projects)[number] => Boolean(p));
+    if (picked.length > 0) return picked;
+    const featured = projects.filter((p) => p.featured);
+    return featured.length > 0 ? featured : projects.slice(0, 4);
+  }, [projects]);
+
+  const [spotlightIdx, setSpotlightIdx] = useState(0);
+  const [spotlightPaused, setSpotlightPaused] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (spotlightPool.length < 2 || spotlightPaused || shouldReduceMotion) return;
+    const timer = window.setInterval(() => {
+      setSpotlightIdx((prev) => (prev + 1) % spotlightPool.length);
+    }, 5200);
+    return () => window.clearInterval(timer);
+  }, [spotlightPool.length, spotlightPaused, shouldReduceMotion]);
+
+  const spotlight = spotlightPool[spotlightIdx % Math.max(spotlightPool.length, 1)] ?? projects[0];
   const inDevProject = projects.find((p) => p.status === 'In Development') ?? null;
-  const reelProjects = projects.slice(0, 7);
+  const reelProjects = useMemo(() => {
+    const featured = projects.filter((p) => p.featured);
+    const rest = projects.filter((p) => !p.featured);
+    return [...featured, ...rest].slice(0, 7);
+  }, [projects]);
   const topAward = credentials[0];
+  const headlineWords = useMemo(() => profile.headline.split(' '), [profile.headline]);
 
   return (
     <div className="w-full max-w-[1260px] mx-auto px-4 sm:px-7 lg:px-9 py-6 sm:py-8 lg:py-9 space-y-5">
-      {/* Top Hero Header Row */}
+      {/* Top Hero Header Row with word-mask reveal and magnetic CTAs */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -98,8 +131,23 @@ export function BentoHome({
         className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-2"
       >
         <div className="space-y-2 max-w-2xl">
-          <h2 className="text-[clamp(1.9rem,3.6vw,3.15rem)] font-bold tracking-[-0.035em] leading-[1.03] text-[var(--navy)]">
-            {profile.headline}
+          <h2 className="text-[clamp(1.9rem,3.6vw,3.15rem)] font-bold tracking-[-0.035em] leading-[1.05] text-[var(--navy)]">
+            {headlineWords.map((word, idx) => (
+              <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-bottom mr-[0.26em] pb-[0.04em]">
+                <motion.span
+                  className="inline-block"
+                  initial={shouldReduceMotion ? { y: 0, opacity: 1 } : { y: '105%', opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{
+                    duration: 0.48,
+                    delay: Math.min(idx * 0.045, 0.36),
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                >
+                  {word}
+                </motion.span>
+              </span>
+            ))}
           </h2>
           <p className="text-[14.5px] sm:text-[15.5px] text-[var(--muted)] leading-[1.6] max-w-[60ch]">
             {profile.intro}
@@ -107,27 +155,22 @@ export function BentoHome({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <motion.button
-            type="button"
-            whileHover={{ y: -2 }}
-            whileTap={{ scale: 0.96 }}
+          <MagneticButton
             onClick={() => onNavigate('contact')}
             className="min-h-[42px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-sm font-semibold hover:bg-[var(--accent-hover)] transition-colors cursor-pointer shadow-[0_10px_24px_-10px_rgba(var(--accent-rgb),0.55)]"
           >
             <span>Get in Touch</span>
             <ArrowRight className="w-4 h-4" />
-          </motion.button>
+          </MagneticButton>
 
-          <motion.button
-            type="button"
-            whileHover={{ y: -2 }}
-            whileTap={{ scale: 0.96 }}
+          <MagneticButton
             onClick={() => onNavigate('resume')}
+            strength={0.18}
             className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--white)] border border-[var(--line)] text-[var(--navy)] text-sm font-medium hover:border-[var(--line-strong)] transition-colors cursor-pointer"
           >
             <FileText className="w-4 h-4 text-[var(--accent-ink)]" />
             <span>Resume</span>
-          </motion.button>
+          </MagneticButton>
         </div>
       </motion.div>
 
@@ -226,7 +269,7 @@ export function BentoHome({
             <div>
               <p className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent-ink)] flex items-center gap-1.5">
                 <FolderKanban className="w-3.5 h-3.5" />
-                <span>{projects.length} Builds</span>
+                <span><AnimatedCounter value={projects.length} /> Builds</span>
               </p>
               <h3 className="text-lg font-bold text-[var(--navy)] mt-1">Projects</h3>
               <p className="text-xs text-[var(--muted)] mt-0.5">
@@ -259,44 +302,106 @@ export function BentoHome({
           </div>
         </motion.button>
 
-        {/* Spotlight Featured Build Tile */}
+        {/* Interactive Flagship Spotlight Switcher */}
         {spotlight && (
-          <motion.button
+          <motion.div
             variants={BENTO_ITEM}
-            whileHover={{ y: -3 }}
-            whileTap={{ scale: 0.985 }}
-            transition={CARD_SPRING}
-            type="button"
-            onClick={() => onOpenProject(spotlight.id)}
-            className="bento-card bento-card-interactive md:col-span-1 xl:col-span-3 p-5 flex flex-col justify-between text-left group cursor-pointer"
+            onMouseEnter={() => setSpotlightPaused(true)}
+            onMouseLeave={() => setSpotlightPaused(false)}
+            className="bento-card bento-card-interactive md:col-span-1 xl:col-span-3 p-5 flex flex-col justify-between text-left group"
           >
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 relative z-10">
               <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent-ink)]">
-                Featured Build
+                Spotlight · {spotlight.year}
               </span>
-              <span className="w-8 h-8 rounded-full bg-[var(--tint)] grid place-items-center text-[var(--navy)] group-hover:bg-[var(--accent)] group-hover:text-white transition-colors shrink-0">
-                <ArrowUpRight className="w-4 h-4" />
-              </span>
+              {spotlightPool.length > 1 && (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSpotlightIdx((prev) => (prev - 1 + spotlightPool.length) % spotlightPool.length)
+                    }
+                    aria-label="Previous spotlight project"
+                    className="tactile-press w-7 h-7 rounded-full bg-[var(--tint)] grid place-items-center text-[var(--navy)] hover:bg-[var(--accent)] hover:text-white transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSpotlightIdx((prev) => (prev + 1) % spotlightPool.length)
+                    }
+                    aria-label="Next spotlight project"
+                    className="tactile-press w-7 h-7 rounded-full bg-[var(--tint)] grid place-items-center text-[var(--navy)] hover:bg-[var(--accent)] hover:text-white transition-colors cursor-pointer"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
             </div>
 
-            <div className="my-3 rounded-[12px] overflow-hidden border border-[var(--line)] aspect-[16/9]">
-              <InteractiveGameCover
-                projectId={spotlight.id}
-                src={spotlight.image}
-                alt={spotlight.imageAlt}
-                fallbackTitle={spotlight.title}
-                variant="featured"
-                priority
-              />
-            </div>
+            <button
+              type="button"
+              onClick={() => onOpenProject(spotlight.id)}
+              className="relative z-10 my-3 block w-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-[12px]"
+            >
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={spotlight.id}
+                  initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, x: 10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: -10 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  className="space-y-3"
+                >
+                  <div className="rounded-[12px] overflow-hidden border border-[var(--line)] aspect-[16/9]">
+                    <InteractiveGameCover
+                      projectId={spotlight.id}
+                      src={spotlight.image}
+                      alt={spotlight.imageAlt}
+                      fallbackTitle={spotlight.title}
+                      variant="featured"
+                      priority
+                    />
+                  </div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-[var(--navy)] group-hover:text-[var(--accent-ink)] transition-colors truncate">
+                        {spotlight.title}
+                      </h3>
+                      <p className="text-xs text-[var(--muted)] mt-0.5 line-clamp-1">
+                        {spotlight.subtitle}
+                      </p>
+                    </div>
+                    <span className="w-7 h-7 rounded-full bg-[var(--tint)] grid place-items-center text-[var(--navy)] group-hover:bg-[var(--accent)] group-hover:text-white transition-colors shrink-0">
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </button>
 
-            <div>
-              <h3 className="text-base font-bold text-[var(--navy)]">{spotlight.title}</h3>
-              <p className="text-xs text-[var(--muted)] mt-0.5 line-clamp-1">
-                {spotlight.subtitle}
-              </p>
-            </div>
-          </motion.button>
+            {spotlightPool.length > 1 && (
+              <div className="relative z-10 flex items-center gap-1.5 pt-1">
+                {spotlightPool.map((item, i) => {
+                  const active = i === spotlightIdx % spotlightPool.length;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setSpotlightIdx(i)}
+                      aria-label={`Spotlight ${item.title}`}
+                      className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                        active
+                          ? 'w-5 bg-[var(--accent)]'
+                          : 'w-1.5 bg-[var(--line-strong)] hover:bg-[var(--muted)]'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </motion.div>
         )}
 
         {/* Skills & Focus Tile */}
@@ -313,7 +418,7 @@ export function BentoHome({
             <div>
               <p className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent-ink)] flex items-center gap-1.5">
                 <Wrench className="w-3.5 h-3.5" />
-                <span>{skills.length} Disciplines</span>
+                <span><AnimatedCounter value={skills.length} /> Disciplines</span>
               </p>
               <h3 className="text-lg font-bold text-[var(--navy)] mt-1">Skills &amp; Stack</h3>
             </div>
@@ -362,7 +467,7 @@ export function BentoHome({
               {topAward?.outcome ?? 'Semifinalist — Game Development'}
             </p>
             <p className="text-[11px] font-mono text-[var(--muted)] mt-2">
-              {credentials.length} timeline entries →
+              <AnimatedCounter value={credentials.length} /> timeline entries →
             </p>
           </div>
         </motion.button>
@@ -512,6 +617,11 @@ export function BentoHome({
             </div>
           </motion.button>
         )}
+
+        {/* Live GitHub Public Activity */}
+        <motion.div variants={BENTO_ITEM} className="md:col-span-2 xl:col-span-12">
+          <GitHubActivityTile />
+        </motion.div>
       </motion.div>
     </div>
   );

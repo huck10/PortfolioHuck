@@ -5,9 +5,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { ArrowUp, Check } from 'lucide-react';
+import { ArrowLeft, ArrowUp, Check, Compass } from 'lucide-react';
 import { PortfolioProvider, usePortfolio } from './context/PortfolioContext';
-import { useTheme } from './hooks/useTheme';
+import { useTheme, type ThemeToggleOrigin } from './hooks/useTheme';
 import { usePortfolioPreferences } from './hooks/usePortfolioPreferences';
 import { uiAudio } from './lib/uiAudio';
 import { ProfileRail, type PageId } from './components/ProfileRail';
@@ -22,6 +22,8 @@ import { Contact } from './components/Contact';
 import { ProjectModal } from './components/ProjectModal';
 import { CommandPalette } from './components/CommandPalette';
 import { DevTerminal } from './components/DevTerminal';
+import { MobileBottomNav } from './components/MobileBottomNav';
+import { ShortcutModal } from './components/ShortcutModal';
 
 const VALID_PAGES: PageId[] = [
   'home',
@@ -34,11 +36,48 @@ const VALID_PAGES: PageId[] = [
   'contact',
 ];
 
+const PAGE_TITLES: Record<PageId, string> = {
+  home: 'Karl Christian Balaton — Game & Web Developer',
+  projects: 'Projects — Karl Christian Balaton',
+  diorama: '3D Blockout Diorama — Karl Christian Balaton',
+  skills: 'Skills & Stack — Karl Christian Balaton',
+  about: 'About — Karl Christian Balaton',
+  awards: 'Awards & Timeline — Karl Christian Balaton',
+  resume: 'Resume — Karl Christian Balaton',
+  contact: 'Contact — Karl Christian Balaton',
+};
+
+function parseHashState(hash: string): { page: PageId; unknownHash: string | null } {
+  const cleaned = hash.replace(/^#\/?/, '').trim().toLowerCase();
+  if (!cleaned) return { page: 'home', unknownHash: null };
+  if (cleaned === 'achievements') return { page: 'awards', unknownHash: null };
+  if (VALID_PAGES.includes(cleaned as PageId)) return { page: cleaned as PageId, unknownHash: null };
+  return { page: 'home', unknownHash: cleaned };
+}
+
 function parseHashToPage(hash: string): PageId {
-  const cleaned = hash.replace(/^#\/?/, '').toLowerCase();
-  if (cleaned === 'achievements') return 'awards';
-  if (VALID_PAGES.includes(cleaned as PageId)) return cleaned as PageId;
-  return 'home';
+  return parseHashState(hash).page;
+}
+
+function readProjectQueryParam(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const param = new URLSearchParams(window.location.search).get('project');
+    return param ? param.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeProjectQueryParam(projectId: string | null) {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  if (projectId) {
+    url.searchParams.set('project', projectId);
+  } else {
+    url.searchParams.delete('project');
+  }
+  window.history.replaceState(null, '', url.pathname + url.search + url.hash);
 }
 
 function PortfolioShell() {
@@ -49,19 +88,24 @@ function PortfolioShell() {
   const prefs = usePortfolioPreferences();
 
   const panelRef = useRef<HTMLElement>(null);
-  const [activePage, setActivePage] = useState<PageId>(() =>
-    typeof window !== 'undefined' ? parseHashToPage(window.location.hash) : 'home'
+  const initialHash = useMemo(
+    () => (typeof window !== 'undefined' ? parseHashState(window.location.hash) : { page: 'home' as PageId, unknownHash: null }),
+    []
   );
+  const [activePage, setActivePage] = useState<PageId>(initialHash.page);
+  const [unknownRoute, setUnknownRoute] = useState<string | null>(initialHash.unknownHash);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [modalContextIds, setModalContextIds] = useState<string[] | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [terminalOpen, setTerminalOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [projectSearchPreset, setProjectSearchPreset] = useState('');
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const toastTimerRef = useRef<number | null>(null);
+  const deepLinkAppliedRef = useRef(false);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -86,6 +130,7 @@ function PortfolioShell() {
   const navigateToPage = useCallback((page: PageId) => {
     uiAudio.playNav();
     setActivePage(page);
+    setUnknownRoute(null);
     setShowScrollTop(false);
     setScrollProgress(0);
     if (typeof window !== 'undefined') {
@@ -136,9 +181,15 @@ function PortfolioShell() {
 
       if (e.key === '`' || e.key === '~') {
         e.preventDefault();
+        setShortcutsOpen(false);
         setTerminalOpen((prev) => !prev);
         uiAudio.playToggle(true);
-      } else if (!terminalOpen && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      } else if (e.key === '?') {
+        e.preventDefault();
+        setTerminalOpen(false);
+        setShortcutsOpen((prev) => !prev);
+        uiAudio.playOpen();
+      } else if (!terminalOpen && !shortcutsOpen && !e.metaKey && !e.ctrlKey && !e.altKey) {
         if (e.key.toLowerCase() === 'j') {
           const idx = VALID_PAGES.indexOf(activePage);
           const nextPage = VALID_PAGES[(idx + 1) % VALID_PAGES.length];
@@ -152,12 +203,16 @@ function PortfolioShell() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activePage, navigateToPage, paletteOpen, selectedProjectId, terminalOpen]);
+  }, [activePage, navigateToPage, paletteOpen, selectedProjectId, terminalOpen, shortcutsOpen]);
 
-  // Hash / browser back-forward sync
+  // Hash / browser back-forward sync + ?project= deep-link
   useEffect(() => {
     const onHashChange = () => {
-      setActivePage(parseHashToPage(window.location.hash));
+      const parsed = parseHashState(window.location.hash);
+      setActivePage(parsed.page);
+      setUnknownRoute(parsed.unknownHash);
+      const qProj = readProjectQueryParam();
+      setSelectedProjectId(qProj && projects.some((p) => p.id === qProj) ? qProj : null);
       if (panelRef.current) {
         panelRef.current.scrollTo({ top: 0, behavior: 'auto' });
       }
@@ -167,6 +222,59 @@ function PortfolioShell() {
     return () => {
       window.removeEventListener('hashchange', onHashChange);
       window.removeEventListener('popstate', onHashChange);
+    };
+  }, [projects]);
+
+  // Open ?project=<slug> deep-link automatically once projects are loaded
+  useEffect(() => {
+    if (deepLinkAppliedRef.current || projects.length === 0) return;
+    const param = readProjectQueryParam();
+    deepLinkAppliedRef.current = true;
+    if (param) {
+      const found = projects.find((p) => p.id === param);
+      if (found) {
+        setSelectedProjectId(found.id);
+        setActivePage('projects');
+      }
+    }
+  }, [projects]);
+
+  // Lightweight global cursor spotlight glow across interactive bento cards
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    let rafId = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let activeCard: HTMLElement | null = null;
+
+    const updateCard = () => {
+      rafId = 0;
+      if (!activeCard) return;
+      const rect = activeCard.getBoundingClientRect();
+      activeCard.style.setProperty('--mx', `${lastX - rect.left}px`);
+      activeCard.style.setProperty('--my', `${lastY - rect.top}px`);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      const target = (e.target as HTMLElement | null)?.closest('.bento-card-interactive') as HTMLElement | null;
+      if (!target) {
+        activeCard = null;
+        return;
+      }
+      activeCard = target;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      if (!rafId) rafId = window.requestAnimationFrame(updateCard);
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);
 
@@ -217,12 +325,14 @@ function PortfolioShell() {
       prefs.recordRecent(projectId);
       setModalContextIds(contextIds && contextIds.length > 0 ? contextIds : null);
       setSelectedProjectId(projectId);
+      writeProjectQueryParam(projectId);
     },
     [prefs]
   );
 
   const handleCloseModal = useCallback(() => {
     setSelectedProjectId(null);
+    writeProjectQueryParam(null);
   }, []);
 
   const handleToggleBookmark = useCallback(
@@ -251,6 +361,19 @@ function PortfolioShell() {
     [projects, selectedProjectId]
   );
 
+  // Sync document.title dynamically with current page or open project
+  useEffect(() => {
+    if (selectedProject) {
+      document.title = `${selectedProject.title} — Karl Christian Balaton`;
+      return;
+    }
+    if (unknownRoute) {
+      document.title = 'Page Not Found — Karl Christian Balaton';
+      return;
+    }
+    document.title = PAGE_TITLES[activePage];
+  }, [activePage, selectedProject, unknownRoute]);
+
   const handleCycleModal = useCallback(
     (direction: 'prev' | 'next') => {
       if (!selectedProject || activeIds.length < 2) return;
@@ -263,6 +386,7 @@ function PortfolioShell() {
       const nextId = activeIds[nextIndex];
       prefs.recordRecent(nextId);
       setSelectedProjectId(nextId);
+      writeProjectQueryParam(nextId);
     },
     [selectedProject, activeIds, prefs]
   );
@@ -274,10 +398,28 @@ function PortfolioShell() {
     [navigateToPage]
   );
 
-  const handleToggleTheme = useCallback(() => {
-    uiAudio.playToggle(theme === 'light');
-    toggleTheme();
-  }, [theme, toggleTheme]);
+  const handleToggleTheme = useCallback(
+    (origin?: ThemeToggleOrigin) => {
+      uiAudio.playToggle(theme === 'light');
+      toggleTheme(origin);
+    },
+    [theme, toggleTheme]
+  );
+
+  const handleCopyProjectLink = useCallback(
+    async (projectId: string) => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('project', projectId);
+      url.hash = '#projects';
+      try {
+        await navigator.clipboard.writeText(url.toString());
+        showToast('Project link copied to clipboard');
+      } catch {
+        showToast('Copy from address bar to share this build');
+      }
+    },
+    [showToast]
+  );
 
   return (
     <div className="relative min-h-[100dvh] min-[1100px]:h-[100dvh] min-[1100px]:overflow-hidden bg-[var(--cream)] text-[var(--navy)] flex flex-col min-[1100px]:flex-row">
@@ -300,6 +442,11 @@ function PortfolioShell() {
         onNavigate={navigateToPage}
         theme={theme}
         onToggleTheme={handleToggleTheme}
+        accent={prefs.accent}
+        onChangeAccent={(next) => {
+          prefs.setAccent(next);
+          showToast(`Accent switched to ${next.charAt(0).toUpperCase() + next.slice(1)}`);
+        }}
         onOpenSearch={() => setPaletteOpen(true)}
         onOpenTerminal={() => setTerminalOpen(true)}
         sfxEnabled={prefs.sfxEnabled}
@@ -314,17 +461,54 @@ function PortfolioShell() {
       <main
         id="main-panel"
         ref={panelRef}
-        className="relative z-10 flex-1 min-w-0 min-[1100px]:h-full min-[1100px]:overflow-y-auto shell-scroll bg-[var(--cream)]"
+        className="relative z-10 flex-1 min-w-0 min-[1100px]:h-full min-[1100px]:overflow-y-auto shell-scroll bg-[var(--cream)] pb-20 min-[1100px]:pb-0"
       >
         <AnimatePresence mode="wait">
           <motion.div
-            key={activePage}
+            key={unknownRoute ? `404-${unknownRoute}` : activePage}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className="min-h-full flex flex-col"
           >
+            {unknownRoute ? (
+              <div className="w-full max-w-xl mx-auto my-auto px-5 py-16">
+                <div className="bento-card p-8 text-center space-y-4">
+                  <div className="w-12 h-12 rounded-2xl bg-[var(--accent)]/12 text-[var(--accent-ink)] grid place-items-center mx-auto">
+                    <Compass className="w-6 h-6" />
+                  </div>
+                  <p className="font-mono text-xs uppercase tracking-wider text-[var(--accent-ink)]">
+                    404 · Route not found
+                  </p>
+                  <h2 className="text-2xl font-bold tracking-[-0.025em] text-[var(--navy)]">
+                    No page at &ldquo;#{unknownRoute}&rdquo;
+                  </h2>
+                  <p className="text-sm text-[var(--muted)] leading-relaxed">
+                    That link may be outdated or mistyped. Jump back home or explore featured
+                    projects instead.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => navigateToPage('home')}
+                      className="tactile-press min-h-[40px] inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[var(--accent)] text-white text-xs font-semibold hover:bg-[var(--accent-hover)] cursor-pointer"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      <span>Back to Home</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateToPage('projects')}
+                      className="tactile-press min-h-[40px] inline-flex items-center px-4 py-2 rounded-full bg-[var(--white)] border border-[var(--line)] text-xs font-medium text-[var(--navy)] hover:border-[var(--line-strong)] cursor-pointer"
+                    >
+                      Browse Projects
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <>
             {activePage === 'home' && (
               <BentoHome
                 onNavigate={navigateToPage}
@@ -354,6 +538,8 @@ function PortfolioShell() {
             {activePage === 'contact' && (
               <Contact bookmarks={prefs.bookmarks} onToast={showToast} />
             )}
+              </>
+            )}
           </motion.div>
         </AnimatePresence>
       </main>
@@ -371,7 +557,7 @@ function PortfolioShell() {
             type="button"
             onClick={scrollToTop}
             aria-label="Back to top"
-            className="fixed bottom-6 right-6 z-40 w-11 h-11 rounded-full bg-[var(--accent)] text-white shadow-[0_14px_30px_-10px_rgba(var(--accent-rgb),0.6)] grid place-items-center cursor-pointer hover:bg-[var(--accent-hover)] transition-colors"
+            className="fixed bottom-20 min-[1100px]:bottom-6 right-4 min-[1100px]:right-6 z-40 w-11 h-11 rounded-full bg-[var(--accent)] text-white shadow-[0_14px_30px_-10px_rgba(var(--accent-rgb),0.6)] grid place-items-center cursor-pointer hover:bg-[var(--accent-hover)] transition-colors"
           >
             <ArrowUp className="w-4 h-4" />
           </motion.button>
@@ -387,13 +573,17 @@ function PortfolioShell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.96 }}
             transition={{ duration: 0.18 }}
-            className="fixed bottom-20 right-6 sm:right-auto sm:bottom-6 sm:left-1/2 sm:-translate-x-1/2 z-[80] px-4 py-2.5 rounded-full bg-[var(--navy)] text-[var(--cream)] text-xs font-medium shadow-[0_18px_36px_-14px_rgba(0,0,0,0.45)] inline-flex items-center gap-2 pointer-events-none"
+            className="fixed bottom-32 min-[1100px]:bottom-6 left-1/2 -translate-x-1/2 z-[80] px-4 py-2.5 rounded-full bg-[var(--navy)] text-[var(--cream)] text-xs font-medium shadow-[0_18px_36px_-14px_rgba(0,0,0,0.45)] inline-flex items-center gap-2 pointer-events-none whitespace-nowrap max-w-[92vw]"
           >
             <Check className="w-3.5 h-3.5 text-[var(--success)]" />
             <span>{toastMessage}</span>
           </motion.div>
         )}
       </AnimatePresence>
+
+      <MobileBottomNav activePage={activePage} onNavigate={navigateToPage} />
+
+      <ShortcutModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
       <CommandPalette
         open={paletteOpen}
@@ -427,6 +617,7 @@ function PortfolioShell() {
         hasMultiple={activeIds.length > 1}
         isBookmarked={selectedProject ? prefs.bookmarks.includes(selectedProject.id) : false}
         onToggleBookmark={handleToggleBookmark}
+        onCopyLink={handleCopyProjectLink}
       />
     </div>
   );

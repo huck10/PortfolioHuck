@@ -4,12 +4,48 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Karl Christian Balaton — Game &amp; Web Developer</title>
-    <meta name="description" content="Portfolio of Karl Christian Balaton, indie game programmer and web developer (Unity, C#, C++, Autodesk Maya) based in Naga City, Camarines Sur." />
+    <meta name="description" content="Explore Unity games, hand-tracking apps, 3D blockouts, and web projects by Karl Christian Balaton, indie game programmer and web developer in Naga City." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <meta property="og:site_name" content="Karl Christian Balaton" />
     <meta property="og:title" content="Karl Christian Balaton — Game &amp; Web Developer" />
-    <meta property="og:description" content="Portfolio of Karl Christian Balaton, indie game programmer and web developer (Unity, C#, C++, Autodesk Maya) based in Naga City, Camarines Sur." />
+    <meta property="og:description" content="Explore Unity games, hand-tracking apps, 3D blockouts, and web projects by Karl Christian Balaton, indie game programmer and web developer in Naga City." />
     <meta property="og:type" content="website" />
+    <meta property="og:image" content="/og-card.jpg" />
+    <meta property="og:image:alt" content="Karl Christian Balaton — Game &amp; Web Developer portfolio preview" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Karl Christian Balaton — Game &amp; Web Developer" />
+    <meta name="twitter:description" content="Explore Unity games, hand-tracking apps, 3D blockouts, and web projects by Karl Christian Balaton in Naga City." />
+    <meta name="twitter:image" content="/og-card.jpg" />
     <meta name="theme-color" content="#F4F4ED" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Karl Christian Balaton",
+        "alternateName": "huck10",
+        "jobTitle": "Game & Web Developer",
+        "email": "mailto:karlbalaton10@gmail.com",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Naga City",
+          "addressRegion": "Camarines Sur",
+          "addressCountry": "PH"
+        },
+        "knowsAbout": [
+          "Unity",
+          "C#",
+          "C++",
+          "Game Development",
+          "Web Development",
+          "TypeScript",
+          "React",
+          "Autodesk Maya",
+          "MediaPipe",
+          "SQL"
+        ]
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -20,11 +56,18 @@
       (function () {
         var phone = window.matchMedia('(max-width: 1099px)').matches;
         var saved = null;
+        var savedAccent = null;
         try {
           saved = localStorage.getItem('kb-theme');
+          savedAccent = localStorage.getItem('kb-accent');
         } catch (e) {}
         var theme = saved === 'dark' || saved === 'light' ? saved : phone ? 'dark' : 'light';
         document.documentElement.dataset.theme = theme;
+        if (savedAccent === 'cobalt' || savedAccent === 'ember' || savedAccent === 'emerald') {
+          document.documentElement.dataset.accent = savedAccent;
+        } else {
+          document.documentElement.dataset.accent = 'cobalt';
+        }
         var bar = document.querySelector('meta[name="theme-color"]');
         if (bar) bar.setAttribute('content', theme === 'dark' ? '#12100E' : '#F4F4ED');
       })();

@@ -4,6 +4,22 @@ import { uiAudio } from '../lib/uiAudio';
 const BOOKMARKS_KEY = 'portfolio_bookmarks_v1';
 const RECENTS_KEY = 'portfolio_recent_projects_v1';
 const SFX_KEY = 'portfolio_ui_sfx_v1';
+const ACCENT_KEY = 'kb-accent';
+
+export type AccentPalette = 'cobalt' | 'ember' | 'emerald';
+
+function readAccent(): AccentPalette {
+  if (typeof window === 'undefined') return 'cobalt';
+  try {
+    const saved = window.localStorage.getItem(ACCENT_KEY);
+    if (saved === 'cobalt' || saved === 'ember' || saved === 'emerald') return saved;
+  } catch {
+    // ignore
+  }
+  const attr = document.documentElement.dataset.accent;
+  if (attr === 'cobalt' || attr === 'ember' || attr === 'emerald') return attr;
+  return 'cobalt';
+}
 
 function readStringArray(key: string): string[] {
   if (typeof window === 'undefined') return [];
@@ -31,6 +47,16 @@ export function usePortfolioPreferences() {
   const [recentIds, setRecentIds] = useState<string[]>(() => readStringArray(RECENTS_KEY));
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => readBool(SFX_KEY));
+  const [accent, setAccentState] = useState<AccentPalette>(() => readAccent());
+
+  useEffect(() => {
+    document.documentElement.dataset.accent = accent;
+    try {
+      window.localStorage.setItem(ACCENT_KEY, accent);
+    } catch {
+      // ignore storage errors
+    }
+  }, [accent]);
 
   useEffect(() => {
     uiAudio.setEnabled(sfxEnabled);
@@ -103,11 +129,18 @@ export function usePortfolioPreferences() {
     setSfxEnabled((prev) => !prev);
   }, []);
 
+  const setAccent = useCallback((next: AccentPalette) => {
+    setAccentState(next);
+    uiAudio.playToggle(true);
+  }, []);
+
   return {
     bookmarks,
     recentIds,
     compareIds,
     sfxEnabled,
+    accent,
+    setAccent,
     toggleBookmark,
     recordRecent,
     toggleCompare,

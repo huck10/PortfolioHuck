@@ -23,7 +23,8 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { usePortfolio } from '../context/PortfolioContext';
-import type { ThemeMode } from '../hooks/useTheme';
+import type { ThemeMode, ThemeToggleOrigin } from '../hooks/useTheme';
+import type { AccentPalette } from '../hooks/usePortfolioPreferences';
 
 export type PageId =
   | 'home'
@@ -39,7 +40,9 @@ interface ProfileRailProps {
   activePage: PageId;
   onNavigate: (page: PageId) => void;
   theme: ThemeMode;
-  onToggleTheme: () => void;
+  onToggleTheme: (origin?: ThemeToggleOrigin) => void;
+  accent?: AccentPalette;
+  onChangeAccent?: (accent: AccentPalette) => void;
   onOpenSearch: () => void;
   onOpenTerminal?: () => void;
   sfxEnabled?: boolean;
@@ -47,6 +50,12 @@ interface ProfileRailProps {
   onCopyEmail: () => void;
   emailCopied: boolean;
 }
+
+const ACCENT_SWATCHES: { id: AccentPalette; label: string; color: string }[] = [
+  { id: 'cobalt', label: 'Cobalt accent', color: '#0059B3' },
+  { id: 'ember', label: 'Ember accent', color: '#C45123' },
+  { id: 'emerald', label: 'Emerald accent', color: '#16794F' },
+];
 
 const PRIMARY_NAV: { id: PageId; label: string; icon: typeof Home }[] = [
   { id: 'home', label: 'Home', icon: Home },
@@ -101,6 +110,8 @@ export function ProfileRail({
   onNavigate,
   theme,
   onToggleTheme,
+  accent = 'cobalt',
+  onChangeAccent,
   onOpenSearch,
   onOpenTerminal,
   sfxEnabled = false,
@@ -147,7 +158,7 @@ export function ProfileRail({
           aria-hidden="true"
           className="absolute -inset-2 rounded-full bg-[radial-gradient(circle,rgba(var(--accent-rgb),0.22),transparent_68%)] blur-xl opacity-75 group-hover:opacity-100 transition-opacity"
         />
-        <div className="relative w-[132px] h-[132px] xl:w-[148px] xl:h-[148px] rounded-full overflow-hidden border-2 border-[var(--line-strong)] bg-[#141416] shadow-[0_18px_36px_-18px_rgba(6,12,26,0.42)]">
+        <div className="relative w-[116px] h-[116px] xl:w-[132px] xl:h-[132px] rounded-full overflow-hidden border-2 border-[var(--line-strong)] bg-[#141416] shadow-[0_18px_36px_-18px_rgba(6,12,26,0.42)]">
           <img
             src={profile.about.portrait}
             alt={profile.about.portraitAlt}
@@ -157,10 +168,10 @@ export function ProfileRail({
       </motion.button>
 
       {/* Name & Handle */}
-      <h1 className="mt-4 text-[21px] font-bold tracking-[-0.02em] text-[var(--navy)] text-center leading-tight">
+      <h1 className="mt-3 text-[20px] font-bold tracking-[-0.02em] text-[var(--navy)] text-center leading-tight">
         {profile.brandName}
       </h1>
-      <p className="mt-1 text-[13px] text-[var(--muted)] text-center inline-flex items-center gap-1.5">
+      <p className="mt-0.5 text-[12.5px] text-[var(--muted)] text-center inline-flex items-center gap-1.5">
         <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--success)] opacity-60" />
           <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--success)]" />
@@ -169,12 +180,15 @@ export function ProfileRail({
       </p>
 
       {/* Action Icon Row: Theme Toggle + Social Circles + Copy Email */}
-      <div className="mt-4 flex items-center gap-2">
+      <div className="mt-3 flex items-center gap-1.5">
         <motion.button
           type="button"
           whileHover={{ y: -2 }}
           whileTap={{ scale: 0.92 }}
-          onClick={onToggleTheme}
+          onClick={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            onToggleTheme({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+          }}
           aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
           title={theme === 'light' ? 'Dark mode' : 'Light mode'}
           className="w-10 h-10 rounded-full grid place-items-center bg-[var(--white)] border border-[var(--line)] text-[var(--navy)] hover:border-[var(--line-strong)] transition-colors cursor-pointer shadow-[0_8px_20px_-14px_rgba(6,12,26,0.35)]"
@@ -276,6 +290,33 @@ export function ProfileRail({
             <span>~/term</span>
           </button>
         )}
+        {onChangeAccent && (
+          <div
+            role="group"
+            aria-label="Accent color theme"
+            className="h-8 px-2 rounded-full bg-[var(--white)] border border-[var(--line)] inline-flex items-center gap-1.5 shrink-0"
+          >
+            {ACCENT_SWATCHES.map((swatch) => {
+              const selected = accent === swatch.id;
+              return (
+                <button
+                  key={swatch.id}
+                  type="button"
+                  onClick={() => onChangeAccent(swatch.id)}
+                  aria-label={swatch.label}
+                  aria-pressed={selected}
+                  title={swatch.label}
+                  style={{ backgroundColor: swatch.color }}
+                  className={`w-3.5 h-3.5 rounded-full cursor-pointer transition-transform ${
+                    selected
+                      ? 'scale-115 ring-2 ring-offset-1 ring-offset-[var(--white)] ring-[var(--navy)]'
+                      : 'opacity-70 hover:opacity-100 hover:scale-110'
+                  }`}
+                />
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Quick Search / Command Palette Trigger */}
@@ -285,20 +326,20 @@ export function ProfileRail({
           setDrawerOpen(false);
           onOpenSearch();
         }}
-        className="mt-4 w-full min-h-[42px] px-4 py-2 rounded-[14px] flex items-center justify-between gap-3 bg-[var(--white)] border border-[var(--line)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--navy)] transition-colors text-xs cursor-pointer shadow-[0_6px_16px_-14px_rgba(6,12,26,0.3)]"
+        className="mt-3 w-full min-h-[38px] px-3.5 py-1.5 rounded-[13px] flex items-center justify-between gap-3 bg-[var(--white)] border border-[var(--line)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--navy)] transition-colors text-xs cursor-pointer shadow-[0_6px_16px_-14px_rgba(6,12,26,0.3)]"
       >
-        <span className="inline-flex items-center gap-2.5 min-w-0">
+        <span className="inline-flex items-center gap-2 min-w-0">
           <Search className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" />
           <span className="truncate">Quick jump...</span>
         </span>
-        <kbd className="font-mono text-[10.5px] leading-none px-2 py-1 rounded-[7px] bg-[var(--cream)] border border-[var(--line)] text-[var(--muted)] shrink-0 whitespace-nowrap">
+        <kbd className="font-mono text-[10px] leading-none px-1.5 py-1 rounded-[6px] bg-[var(--cream)] border border-[var(--line)] text-[var(--muted)] shrink-0 whitespace-nowrap">
           Ctrl K
         </kbd>
       </button>
 
       {/* Navigation Groups with shared-element sliding pill */}
-      <nav aria-label="Portfolio pages" className="w-full mt-5 pt-4 border-t border-[var(--line)]">
-        <ul className="flex flex-col gap-1">
+      <nav aria-label="Portfolio pages" className="w-full mt-3.5 pt-3 border-t border-[var(--line)]">
+        <ul className="flex flex-col gap-0.5">
           {PRIMARY_NAV.map((item) => {
             const Icon = item.icon;
             const active = activePage === item.id;
@@ -308,7 +349,7 @@ export function ProfileRail({
                   type="button"
                   onClick={() => handleSelect(item.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative w-full flex items-center gap-3.5 h-11 px-4 rounded-[14px] text-[14.5px] transition-colors cursor-pointer ${
+                  className={`relative w-full flex items-center gap-3 h-10 px-3.5 rounded-[13px] text-[14px] transition-colors cursor-pointer ${
                     active
                       ? 'text-[var(--navy)] font-semibold'
                       : 'text-[var(--muted)] font-medium hover:text-[var(--navy)] hover:bg-[var(--white)]/60'
@@ -334,7 +375,7 @@ export function ProfileRail({
           })}
         </ul>
 
-        <ul className="flex flex-col gap-1 mt-3 pt-3 border-t border-[var(--line)]">
+        <ul className="flex flex-col gap-0.5 mt-2.5 pt-2.5 border-t border-[var(--line)]">
           {SECONDARY_NAV.map((item) => {
             const Icon = item.icon;
             const active = activePage === item.id;
@@ -344,7 +385,7 @@ export function ProfileRail({
                   type="button"
                   onClick={() => handleSelect(item.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative w-full flex items-center gap-3.5 h-11 px-4 rounded-[14px] text-[14.5px] transition-colors cursor-pointer ${
+                  className={`relative w-full flex items-center gap-3 h-10 px-3.5 rounded-[13px] text-[14px] transition-colors cursor-pointer ${
                     active
                       ? 'text-[var(--navy)] font-semibold'
                       : 'text-[var(--muted)] font-medium hover:text-[var(--navy)] hover:bg-[var(--white)]/60'
@@ -393,7 +434,7 @@ export function ProfileRail({
   return (
     <>
       {/* Desktop Fixed Left Profile Rail (>= 1100px) */}
-      <aside className="hidden min-[1100px]:flex flex-col relative z-20 w-[320px] shrink-0 h-full px-6 pt-6 pb-5 overflow-y-auto shell-scroll border-r border-[var(--line)] bg-[var(--cream)]">
+      <aside className="hidden min-[1100px]:flex flex-col relative z-20 w-[308px] shrink-0 h-full px-5 pt-5 pb-4 overflow-y-auto shell-scroll border-r border-[var(--line)] bg-[var(--cream)]">
         {renderRailContent(false)}
       </aside>
 
@@ -432,7 +473,10 @@ export function ProfileRail({
           </button>
           <button
             type="button"
-            onClick={onToggleTheme}
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              onToggleTheme({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+            }}
             aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
             className="w-10 h-10 rounded-full grid place-items-center bg-[var(--white)] border border-[var(--line)] text-[var(--navy)] cursor-pointer"
           >

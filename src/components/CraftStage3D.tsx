@@ -21,10 +21,7 @@ import {
 } from 'lucide-react';
 import { createAfterDraw, detectSoftwareWebGL, prefersReducedMotion } from '../lib/webgl';
 import { BarlinAudioEngine, type WeatherPreset } from '../lib/barlinAudio';
-import { GetIcedDiorama3D } from './GetIcedDiorama3D';
-import { SignPalDiorama3D } from './SignPalDiorama3D';
 
-type SceneMode = 'barlin' | 'get-iced' | 'signpal';
 type ShadingMode = 'lit' | 'clay' | 'wireframe' | 'compare';
 type TimeMode = 'day' | 'sunset' | 'night';
 type LayerKey = 'terrain' | 'buildings' | 'vehicles' | 'poles' | 'props';
@@ -274,58 +271,12 @@ interface CloudUnit {
 }
 
 export function CraftStage3D({ onToast }: CraftStage3DProps) {
-  const [sceneMode, setSceneMode] = useState<SceneMode>('barlin');
-
   return (
     <section
-      aria-label="Interactive 3D dioramas showcase"
+      aria-label="Barlin Street interactive 3D diorama"
       className="w-full max-w-[1260px] mx-auto px-4 sm:px-7 lg:px-9 py-6 sm:py-8 lg:py-9 space-y-6"
     >
-      {/* Diorama Scene Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Choose a 3D diorama"
-          className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-full bg-[var(--paper)] border border-[var(--line)] self-start"
-        >
-          {(
-            [
-              { id: 'barlin', label: 'Barlin Street' },
-              { id: 'get-iced', label: 'Get Iced' },
-              { id: 'signpal', label: 'My SignPal' },
-            ] as { id: SceneMode; label: string }[]
-          ).map((item) => {
-            const active = sceneMode === item.id;
-            return (
-              <button
-                key={item.id}
-                role="tab"
-                type="button"
-                aria-selected={active}
-                onClick={() => setSceneMode(item.id)}
-                className={`min-h-[34px] px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                  active
-                    ? 'bg-[var(--navy)] text-[var(--cream)]'
-                    : 'text-[var(--muted)] hover:text-[var(--navy)]'
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-        <p className="font-mono text-[11px] text-[var(--muted)] shrink-0">
-          {sceneMode === 'barlin'
-            ? 'D.A.L.D.A.L Barlin Street · Interactive Diorama'
-            : sceneMode === 'get-iced'
-            ? 'Countertop Platformer · Mini Diorama'
-            : 'Filipino Sign Language Lab · Mini Diorama'}
-        </p>
-      </div>
-
-      {sceneMode === 'barlin' && <BarlinStreetStage onToast={onToast} />}
-      {sceneMode === 'get-iced' && <GetIcedDiorama3D onToast={onToast} />}
-      {sceneMode === 'signpal' && <SignPalDiorama3D onToast={onToast} />}
+      <BarlinStreetStage onToast={onToast} />
     </section>
   );
 }
