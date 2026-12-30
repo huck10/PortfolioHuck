@@ -235,12 +235,19 @@ export interface MentionedProject {
 
 export function detectMentionedProjects(text: string): MentionedProject[] {
   const lower = text.toLowerCase();
+  const compact = lower.replace(/\./g, '');
   const matches: MentionedProject[] = [];
 
   for (const project of PROJECTS) {
     const titleLower = project.title.toLowerCase();
     const altTitle = titleLower.replace(/[!?.]+$/g, '');
-    if (titleLower.length >= 4 && (lower.includes(titleLower) || lower.includes(altTitle))) {
+    const dotlessTitle = altTitle.replace(/\./g, '');
+    if (
+      titleLower.length >= 4 &&
+      (lower.includes(titleLower) ||
+        lower.includes(altTitle) ||
+        (dotlessTitle.length >= 5 && compact.includes(dotlessTitle)))
+    ) {
       matches.push({ id: project.id, title: project.title });
     }
   }
@@ -257,6 +264,13 @@ export const HUCK_VOICE_DESCRIPTIONS: Record<HuckVoiceName, string> = {
   Fenrir: 'Deep & bold',
   Kore: 'Warm & clear',
   Zephyr: 'Bright & brisk',
+};
+export const HUCK_VOICE_SAMPLE_LINES: Record<HuckVoiceName, string> = {
+  Puck: 'Hey, I am Huck! Ask me anything about game dev or web dev.',
+  Charon: 'Welcome to class. I am Huck, ready to break down how your code works.',
+  Fenrir: 'I am Huck. Let us dig into shaders, networking, and clean architecture.',
+  Kore: 'Hi there, I am Huck. Tell me what you are building and we can solve it together.',
+  Zephyr: 'Hey! I am Huck. Ready for a quick lesson or a coding quiz?',
 };
 export const HUCK_MAX_SPEECH_LENGTH = 1400;
 export const HUCK_MAX_AUDIO_BASE64_LENGTH = 6_000_000;
@@ -286,6 +300,8 @@ export function toSpeakableText(markdown: string, maxLength = HUCK_MAX_SPEECH_LE
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1')
     .replace(/https?:\/\/\S+/g, 'the link shown below')
     .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^>\s+/gm, '')
+    .replace(/^[-*_]{3,}\s*$/gm, ' ')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/\*([^*]+)\*/g, '$1')
     .replace(/`([^`]+)`/g, '$1')

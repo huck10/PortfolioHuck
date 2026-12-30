@@ -60,6 +60,13 @@ function jsonResponse(body: Record<string, unknown>, status = 200): Response {
 
 function isRateLimited(key: string): boolean {
   const now = Date.now();
+  if (rateBuckets.size > 200) {
+    for (const [bucketKey, timestamps] of rateBuckets) {
+      const fresh = timestamps.filter((ts) => now - ts < RATE_WINDOW_MS);
+      if (fresh.length === 0) rateBuckets.delete(bucketKey);
+      else rateBuckets.set(bucketKey, fresh);
+    }
+  }
   const active = (rateBuckets.get(key) ?? []).filter((ts) => now - ts < RATE_WINDOW_MS);
   if (active.length >= RATE_MAX_REQUESTS) {
     rateBuckets.set(key, active);

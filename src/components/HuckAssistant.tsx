@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   ArrowUpRight,
   Check,
   Code2,
@@ -13,8 +15,7 @@ import {
   Minimize2,
   RefreshCw,
   RotateCcw,
-  Send,
-  Sparkles,
+  SlidersHorizontal,
   Square,
   Volume2,
   VolumeX,
@@ -30,6 +31,7 @@ import {
   HUCK_MODE_LABELS,
   HUCK_STYLE_LABELS,
   HUCK_VOICE_DESCRIPTIONS,
+  HUCK_VOICE_SAMPLE_LINES,
   HUCK_VOICES,
   type HuckChatMessage,
   type HuckFocusMode,
@@ -51,27 +53,28 @@ interface HuckAssistantProps {
 const STORAGE_KEY = 'kb-huck-chat-v2';
 const PREFS_KEY = 'kb-huck-prefs-v1';
 
-const WELCOME_MESSAGE: HuckChatMessage = {
-  id: 'welcome',
-  role: 'assistant',
-  text: "Hi, I am Huck, your game dev and web dev professor. Ask me about Unity, C#, multiplayer networking, 3D modeling, React, APIs, databases, or Karl's projects.",
+const SHORT_MODE_LABELS: Record<HuckFocusMode, string> = {
+  all: 'All',
+  gamedev: 'Game Dev',
+  webdev: 'Web Dev',
+  portfolio: 'Portfolio',
 };
 
 function loadSavedMessages(): HuckChatMessage[] {
-  if (typeof window === 'undefined') return [WELCOME_MESSAGE];
+  if (typeof window === 'undefined') return [];
   try {
     const raw = window.sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) return [WELCOME_MESSAGE];
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
-    if (Array.isArray(parsed) && parsed.length > 0) {
+    if (Array.isArray(parsed)) {
       return (parsed as HuckChatMessage[])
-        .filter((m) => m && typeof m.text === 'string' && !m.streaming)
+        .filter((m) => m && m.id !== 'welcome' && typeof m.text === 'string' && !m.streaming)
         .slice(-24);
     }
   } catch {
     // Ignore storage issues
   }
-  return [WELCOME_MESSAGE];
+  return [];
 }
 
 function loadSavedPrefs(): {
@@ -181,19 +184,19 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
   };
 
   return (
-    <div className="my-2.5 rounded-[10px] overflow-hidden border border-[var(--line-strong)] bg-[#0f172a] text-[#e2e8f0]">
-      <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-white/5 border-b border-white/10 text-[10px] font-mono">
-        <span className="uppercase tracking-wider text-[#94a3b8]">{language || 'code'}</span>
+    <div className="my-3 rounded-[12px] overflow-hidden border border-[var(--line-strong)] bg-[#0f172a] text-[#e2e8f0]">
+      <div className="flex items-center justify-between gap-2 px-3.5 py-2 bg-white/5 border-b border-white/10 text-[10.5px] font-mono">
+        <span className="text-[#94a3b8] lowercase">{language || 'code'}</span>
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className="inline-flex items-center gap-1 text-[#cbd5e1] hover:text-white cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-[#cbd5e1] hover:text-white cursor-pointer transition-colors"
         >
           {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
           <span>{copied ? 'Copied' : 'Copy'}</span>
         </button>
       </div>
-      <pre className="p-3 overflow-x-auto text-[11.5px] leading-[1.55] font-mono">
+      <pre className="p-3.5 overflow-x-auto text-[12px] leading-[1.6] font-mono">
         <code>{code}</code>
       </pre>
     </div>
@@ -201,7 +204,6 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
 }
 
 function renderInlineFormatting(text: string, keyPrefix: string) {
-  // Safe React-only rendering for **bold**, *italic*, `code`, [label](url), and bare https URLs
   const tokens = text.split(
     /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\)|\*[^*\s][^*]*\*|https?:\/\/[^\s)]+)/g
   );
@@ -219,7 +221,7 @@ function renderInlineFormatting(text: string, keyPrefix: string) {
       return (
         <code
           key={`${keyPrefix}-c-${idx}`}
-          className="px-1.5 py-0.5 rounded-[5px] bg-[var(--tint-strong)] font-mono text-[11.5px] text-[var(--navy)]"
+          className="px-1.5 py-0.5 rounded-[5px] bg-[var(--tint-strong)] font-mono text-[12px] text-[var(--navy)]"
         >
           {token.slice(1, -1)}
         </code>
@@ -273,6 +275,187 @@ function renderInlineFormatting(text: string, keyPrefix: string) {
   });
 }
 
+function renderProseBlock(block: string, keyPrefix: string): React.ReactNode[] {
+  const lines = block.split('\n').filter((l) => l.trim().length > 0);
+  if (lines.length === 0) return [];
+
+  const nodes: React.ReactNode[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    if (/^[-*_]{3,}\s*$/.test(line.trim())) {
+      nodes.push(<hr key={`${keyPrefix}-hr-${i}`} className="my-3 border-[var(--line)]" />);
+      i += 1;
+      continue;
+    }
+
+    if (/^#{1,4}\s+/.test(line)) {
+      nodes.push(
+        <h4
+          key={`${keyPrefix}-h-${i}`}
+          className="text-[13px] font-semibold text-[var(--navy)] mt-3 first:mt-0 mb-1"
+        >
+          {renderInlineFormatting(line.replace(/^#{1,4}\s+/, ''), `${keyPrefix}-h-${i}`)}
+        </h4>
+      );
+      i += 1;
+      continue;
+    }
+
+    if (/^\s*>\s?/.test(line)) {
+      const quoteLines: string[] = [];
+      while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+        quoteLines.push(lines[i].replace(/^\s*>\s?/, ''));
+        i += 1;
+      }
+      nodes.push(
+        <blockquote
+          key={`${keyPrefix}-bq-${i}`}
+          className="my-2.5 pl-3 border-l-2 border-[var(--accent)]/60 text-[var(--muted)] leading-[1.6]"
+        >
+          {quoteLines.map((qLine, qIdx) => (
+            <span key={`${keyPrefix}-bql-${qIdx}`}>
+              {renderInlineFormatting(qLine, `${keyPrefix}-bql-${qIdx}`)}
+              {qIdx < quoteLines.length - 1 && <br />}
+            </span>
+          ))}
+        </blockquote>
+      );
+      continue;
+    }
+
+    // Simple markdown table block (header + separator + rows)
+    if (
+      line.includes('|') &&
+      i + 1 < lines.length &&
+      /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(lines[i + 1])
+    ) {
+      const parseCells = (row: string) =>
+        row
+          .trim()
+          .replace(/^\|/, '')
+          .replace(/\|$/, '')
+          .split('|')
+          .map((c) => c.trim());
+      const headers = parseCells(line);
+      i += 2;
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].includes('|')) {
+        rows.push(parseCells(lines[i]));
+        i += 1;
+      }
+      nodes.push(
+        <div
+          key={`${keyPrefix}-tbl-${i}`}
+          className="my-2.5 overflow-x-auto rounded-[10px] border border-[var(--line)]"
+        >
+          <table className="w-full text-left text-[12px] border-collapse">
+            <thead className="bg-[var(--cream)] border-b border-[var(--line)]">
+              <tr>
+                {headers.map((h, hIdx) => (
+                  <th
+                    key={`${keyPrefix}-th-${hIdx}`}
+                    className="px-2.5 py-1.5 font-semibold text-[var(--navy)] whitespace-nowrap"
+                  >
+                    {renderInlineFormatting(h, `${keyPrefix}-th-${hIdx}`)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--line)]">
+              {rows.map((r, rIdx) => (
+                <tr key={`${keyPrefix}-tr-${rIdx}`}>
+                  {headers.map((_, cIdx) => (
+                    <td key={`${keyPrefix}-td-${rIdx}-${cIdx}`} className="px-2.5 py-1.5 align-top">
+                      {renderInlineFormatting(r[cIdx] ?? '', `${keyPrefix}-td-${rIdx}-${cIdx}`)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+      continue;
+    }
+
+    if (/^\s*\d+\.\s+/.test(line)) {
+      const items: string[] = [];
+      const startIdx = i;
+      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+        items.push(lines[i].replace(/^\s*\d+\.\s+/, ''));
+        i += 1;
+      }
+      nodes.push(
+        <ol key={`${keyPrefix}-ol-${startIdx}`} className="space-y-1.5 my-2 pl-4 list-decimal">
+          {items.map((item, itemIdx) => (
+            <li key={`${keyPrefix}-oli-${startIdx}-${itemIdx}`} className="leading-[1.6]">
+              {renderInlineFormatting(item, `${keyPrefix}-oli-${startIdx}-${itemIdx}`)}
+            </li>
+          ))}
+        </ol>
+      );
+      continue;
+    }
+
+    if (/^\s*[•*-]\s+/.test(line)) {
+      const items: string[] = [];
+      const startIdx = i;
+      while (i < lines.length && /^\s*[•*-]\s+/.test(lines[i])) {
+        items.push(lines[i].replace(/^\s*[•*-]\s+/, ''));
+        i += 1;
+      }
+      nodes.push(
+        <ul key={`${keyPrefix}-ul-${startIdx}`} className="space-y-1.5 my-2 pl-4 list-disc">
+          {items.map((item, itemIdx) => (
+            <li key={`${keyPrefix}-uli-${startIdx}-${itemIdx}`} className="leading-[1.6]">
+              {renderInlineFormatting(item, `${keyPrefix}-uli-${startIdx}-${itemIdx}`)}
+            </li>
+          ))}
+        </ul>
+      );
+      continue;
+    }
+
+    const paraLines: string[] = [];
+    const startIdx = i;
+    while (
+      i < lines.length &&
+      !/^#{1,4}\s+/.test(lines[i]) &&
+      !/^[-*_]{3,}\s*$/.test(lines[i].trim()) &&
+      !/^\s*>\s?/.test(lines[i]) &&
+      !/^\s*\d+\.\s+/.test(lines[i]) &&
+      !/^\s*[•*-]\s+/.test(lines[i]) &&
+      !(
+        lines[i].includes('|') &&
+        i + 1 < lines.length &&
+        /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(lines[i + 1])
+      )
+    ) {
+      paraLines.push(lines[i]);
+      i += 1;
+    }
+
+    nodes.push(
+      <p
+        key={`${keyPrefix}-p-${startIdx}`}
+        className="leading-[1.65] my-2 first:mt-0 last:mb-0"
+      >
+        {paraLines.map((pLine, pIdx) => (
+          <span key={`${keyPrefix}-ln-${startIdx}-${pIdx}`}>
+            {renderInlineFormatting(pLine, `${keyPrefix}-ln-${startIdx}-${pIdx}`)}
+            {pIdx < paraLines.length - 1 && <br />}
+          </span>
+        ))}
+      </p>
+    );
+  }
+
+  return nodes;
+}
+
 function FormattedMessage({
   text,
   isUser,
@@ -290,78 +473,48 @@ function FormattedMessage({
   const nodes: React.ReactNode[] = [];
 
   for (let i = 0; i < segments.length; i += 3) {
-    const prose = segments[i] ?? '';
+    let prose = segments[i] ?? '';
     const lang = segments[i + 1] ?? '';
     const code = segments[i + 2];
 
+    // While streaming, render an unclosed trailing code fence cleanly as a live CodeBlock.
+    let trailingFence: { lang: string; code: string } | null = null;
+    if (typeof code !== 'string') {
+      const openFenceMatch = prose.match(/```(\w*)\n?([\s\S]*)$/);
+      if (openFenceMatch && openFenceMatch.index !== undefined) {
+        trailingFence = {
+          lang: openFenceMatch[1] ?? '',
+          code: openFenceMatch[2] ?? '',
+        };
+        prose = prose.slice(0, openFenceMatch.index);
+      }
+    }
+
     const blocks = prose.split(/\n{2,}/).filter((b) => b.trim().length > 0);
     blocks.forEach((block, blockIdx) => {
-      const lines = block.split('\n').filter((l) => l.trim().length > 0);
-      const isBulletList = lines.length > 0 && lines.every((l) => /^\s*[•*-]\s+/.test(l));
-      const isOrderedList = lines.length > 0 && lines.every((l) => /^\s*\d+\.\s+/.test(l));
-      const isHeading = lines.length === 1 && /^#{1,4}\s+/.test(lines[0]);
-
-      if (isHeading) {
-        nodes.push(
-          <h4
-            key={`h-${i}-${blockIdx}`}
-            className="text-[12.5px] font-bold text-[var(--navy)] mt-2.5 first:mt-0 mb-1"
-          >
-            {renderInlineFormatting(lines[0].replace(/^#{1,4}\s+/, ''), `h-${i}-${blockIdx}`)}
-          </h4>
-        );
-      } else if (isOrderedList) {
-        nodes.push(
-          <ol key={`ol-${i}-${blockIdx}`} className="space-y-1.5 my-1.5 pl-4 list-decimal">
-            {lines.map((line, lineIdx) => {
-              const cleaned = line.replace(/^\s*\d+\.\s+/, '');
-              return (
-                <li key={`oli-${i}-${blockIdx}-${lineIdx}`} className="leading-[1.55]">
-                  {renderInlineFormatting(cleaned, `oli-${i}-${blockIdx}-${lineIdx}`)}
-                </li>
-              );
-            })}
-          </ol>
-        );
-      } else if (isBulletList) {
-        nodes.push(
-          <ul key={`ul-${i}-${blockIdx}`} className="space-y-1.5 my-1.5 pl-4 list-disc">
-            {lines.map((line, lineIdx) => {
-              const cleaned = line.replace(/^\s*[•*-]\s+/, '');
-              return (
-                <li key={`uli-${i}-${blockIdx}-${lineIdx}`} className="leading-[1.55]">
-                  {renderInlineFormatting(cleaned, `uli-${i}-${blockIdx}-${lineIdx}`)}
-                </li>
-              );
-            })}
-          </ul>
-        );
-      } else {
-        nodes.push(
-          <p key={`p-${i}-${blockIdx}`} className="leading-[1.6] my-1.5 first:mt-0 last:mb-0">
-            {lines.map((line, lineIdx) => (
-              <span key={`ln-${i}-${blockIdx}-${lineIdx}`}>
-                {renderInlineFormatting(line.replace(/^#{1,4}\s+/, ''), `ln-${i}-${blockIdx}-${lineIdx}`)}
-                {lineIdx < lines.length - 1 && <br />}
-              </span>
-            ))}
-          </p>
-        );
-      }
+      nodes.push(...renderProseBlock(block, `b-${i}-${blockIdx}`));
     });
 
     if (typeof code === 'string') {
       nodes.push(<CodeBlock key={`code-${i}`} language={lang} code={code.replace(/\n$/, '')} />);
+    } else if (trailingFence) {
+      nodes.push(
+        <CodeBlock
+          key={`code-live-${i}`}
+          language={trailingFence.lang}
+          code={trailingFence.code.replace(/\n$/, '')}
+        />
+      );
     }
   }
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-0.5 text-[var(--navy)]">
       {nodes}
       {streaming && (
         <span
           aria-hidden="true"
-          className="inline-block w-1.5 h-3.5 ml-0.5 align-middle rounded-[1px] bg-[var(--accent)] animate-pulse"
+          className="inline-block w-1.5 h-3.5 ml-1 align-middle rounded-[1px] bg-[var(--accent)] animate-pulse"
         />
       )}
     </div>
@@ -383,7 +536,7 @@ export function HuckAssistant({
   const [style, setStyle] = useState<HuckTeachingStyle>(initialPrefs.style);
   const [autoSpeak, setAutoSpeak] = useState<boolean>(initialPrefs.autoSpeak);
   const [voice, setVoice] = useState<HuckVoiceName>(initialPrefs.voice);
-  const [voicePickerOpen, setVoicePickerOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -393,10 +546,12 @@ export function HuckAssistant({
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [audioLoadingId, setAudioLoadingId] = useState<string | null>(null);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const [showJumpToBottom, setShowJumpToBottom] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const lastQuestionRef = useRef<string>('');
+  const isNearBottomRef = useRef(true);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -434,29 +589,56 @@ export function HuckAssistant({
   useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (settingsOpen) {
+          setSettingsOpen(false);
+        } else {
+          onClose();
+        }
+      }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [open, onClose]);
+  }, [open, settingsOpen, onClose]);
 
-  useEffect(() => {
+  const scrollToBottom = (behavior: ScrollBehavior = 'smooth') => {
     const el = scrollRef.current;
     if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior: shouldReduceMotion || loading ? 'auto' : 'smooth' });
+    isNearBottomRef.current = true;
+    setShowJumpToBottom(false);
+    el.scrollTo({ top: el.scrollHeight, behavior });
+  };
+
+  const handleConversationScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const nearBottom = distance < 88;
+    isNearBottomRef.current = nearBottom;
+    setShowJumpToBottom(!nearBottom && messages.length > 0);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const el = scrollRef.current;
+    if (!el || !isNearBottomRef.current) return;
+    el.scrollTo({
+      top: el.scrollHeight,
+      behavior: shouldReduceMotion || loading ? 'auto' : 'smooth',
+    });
   }, [messages, loading, open, shouldReduceMotion]);
 
   useEffect(() => {
     const ta = inputRef.current;
     if (!ta) return;
     ta.style.height = 'auto';
-    ta.style.height = `${Math.min(ta.scrollHeight, 120)}px`;
+    ta.style.height = `${Math.min(ta.scrollHeight, 128)}px`;
   }, [input]);
 
   const showVoiceNotice = (msg: string) => {
     setVoiceNotice(msg);
     if (voiceNoticeTimerRef.current) window.clearTimeout(voiceNoticeTimerRef.current);
-    voiceNoticeTimerRef.current = window.setTimeout(() => setVoiceNotice(null), 4000);
+    voiceNoticeTimerRef.current = window.setTimeout(() => setVoiceNotice(null), 4500);
   };
 
   const stopSpeaking = () => {
@@ -514,7 +696,11 @@ export function HuckAssistant({
     stopSpeaking();
     setVoiceNotice(null);
 
-    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === 'undefined'
+    ) {
       showVoiceNotice('Your browser does not support voice recording here. Please type instead.');
       return;
     }
@@ -524,7 +710,9 @@ export function HuckAssistant({
       mediaStreamRef.current = stream;
 
       const mimeType = pickSupportedAudioMime();
-      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
       mediaRecorderRef.current = recorder;
       audioChunksRef.current = [];
       discardRecordingRef.current = false;
@@ -560,9 +748,14 @@ export function HuckAssistant({
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ audioBase64, mimeType: actualMime }),
             });
-            const payload = (await resp.json().catch(() => ({}))) as { text?: string; error?: string };
+            const payload = (await resp.json().catch(() => ({}))) as {
+              text?: string;
+              error?: string;
+            };
             if (!resp.ok || !payload.text) {
-              showVoiceNotice(payload.error || 'Could not understand that recording. Please try again.');
+              showVoiceNotice(
+                payload.error || 'Could not understand that recording. Please try again.'
+              );
               return;
             }
             setInput((prev) => {
@@ -595,7 +788,9 @@ export function HuckAssistant({
       releaseMediaStream();
       const name = (err as { name?: string })?.name;
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-        showVoiceNotice('Microphone access was blocked. Allow microphone permission in your browser to talk to Huck.');
+        showVoiceNotice(
+          'Microphone access was blocked. Allow microphone permission in your browser to talk to Huck.'
+        );
       } else {
         showVoiceNotice('Could not start the microphone on this device.');
       }
@@ -670,7 +865,7 @@ export function HuckAssistant({
   useEffect(() => {
     if (!open) {
       if (recording) cancelRecording();
-      setVoicePickerOpen(false);
+      setSettingsOpen(false);
       stopSpeaking();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -696,6 +891,10 @@ export function HuckAssistant({
   const stopGenerating = () => {
     abortRef.current?.abort();
     abortRef.current = null;
+    if (streamRafRef.current) {
+      window.cancelAnimationFrame(streamRafRef.current);
+      streamRafRef.current = null;
+    }
     setLoading(false);
     setMessages((prev) =>
       prev.map((m) =>
@@ -720,18 +919,21 @@ export function HuckAssistant({
     }
   };
 
-  const sendMessage = async (rawText: string, overrideStyle?: HuckTeachingStyle) => {
+  const sendMessage = async (
+    rawText: string,
+    overrideStyle?: HuckTeachingStyle,
+    options?: { replaceAssistantId?: string }
+  ) => {
     const text = rawText.trim().slice(0, HUCK_MAX_MESSAGE_LENGTH);
     if (!text || loading) return;
 
     const activeStyle = overrideStyle ?? style;
     lastQuestionRef.current = text;
+    isNearBottomRef.current = true;
+    setShowJumpToBottom(false);
+    setSettingsOpen(false);
 
-    const userMsg: HuckChatMessage = {
-      id: `u-${Date.now()}`,
-      role: 'user',
-      text,
-    };
+    const replaceId = options?.replaceAssistantId;
     const assistantId = `a-${Date.now() + 1}`;
     const placeholderMsg: HuckChatMessage = {
       id: assistantId,
@@ -740,12 +942,28 @@ export function HuckAssistant({
       streaming: true,
     };
 
-    const nextHistory = [
-      ...messages.filter((m) => m.id !== 'welcome' && !m.error && !m.streaming),
-      userMsg,
-    ];
+    let nextHistory: HuckChatMessage[];
+    if (replaceId) {
+      const replaceIdx = messages.findIndex((m) => m.id === replaceId);
+      const base = replaceIdx >= 0 ? messages.slice(0, replaceIdx) : messages;
+      nextHistory = base.filter((m) => m.id !== 'welcome' && !m.error && !m.streaming);
+      if (nextHistory.length === 0 || nextHistory[nextHistory.length - 1].role !== 'user') {
+        nextHistory.push({ id: `u-${Date.now()}`, role: 'user', text });
+      }
+      setMessages([...base, placeholderMsg]);
+    } else {
+      const userMsg: HuckChatMessage = {
+        id: `u-${Date.now()}`,
+        role: 'user',
+        text,
+      };
+      nextHistory = [
+        ...messages.filter((m) => m.id !== 'welcome' && !m.error && !m.streaming),
+        userMsg,
+      ];
+      setMessages((prev) => [...prev, userMsg, placeholderMsg]);
+    }
 
-    setMessages((prev) => [...prev, userMsg, placeholderMsg]);
     setInput('');
     setLoading(true);
 
@@ -767,7 +985,9 @@ export function HuckAssistant({
                 projectTitle: pageContext.projectTitle ?? undefined,
               }
             : undefined,
-          messages: nextHistory.slice(-HUCK_MAX_MESSAGES).map((m) => ({ role: m.role, text: m.text })),
+          messages: nextHistory
+            .slice(-HUCK_MAX_MESSAGES)
+            .map((m) => ({ role: m.role, text: m.text })),
         }),
       });
 
@@ -782,7 +1002,8 @@ export function HuckAssistant({
                   ...m,
                   streaming: false,
                   error: true,
-                  text: payload.error || 'Huck ran into a problem answering that. Please try again.',
+                  text:
+                    payload.error || 'Huck ran into a problem answering that. Please try again.',
                 }
               : m
           )
@@ -845,7 +1066,9 @@ export function HuckAssistant({
         if (streamError && !accumulated) {
           setMessages((prev) =>
             prev.map((m) =>
-              m.id === assistantId ? { ...m, streaming: false, error: true, text: streamError } : m
+              m.id === assistantId
+                ? { ...m, streaming: false, error: true, text: streamError }
+                : m
             )
           );
         } else if (!accumulated) {
@@ -863,7 +1086,9 @@ export function HuckAssistant({
           );
         } else {
           setMessages((prev) =>
-            prev.map((m) => (m.id === assistantId ? { ...m, text: accumulated, streaming: false } : m))
+            prev.map((m) =>
+              m.id === assistantId ? { ...m, text: accumulated, streaming: false } : m
+            )
           );
           if (autoSpeak) {
             void speakMessage(assistantId, accumulated);
@@ -884,7 +1109,8 @@ export function HuckAssistant({
                   ...m,
                   streaming: false,
                   error: true,
-                  text: payload.error || 'Huck did not return an answer that time. Please try again.',
+                  text:
+                    payload.error || 'Huck did not return an answer that time. Please try again.',
                 }
               : m
           )
@@ -892,7 +1118,9 @@ export function HuckAssistant({
         return;
       }
       setMessages((prev) =>
-        prev.map((m) => (m.id === assistantId ? { ...m, text: payload.reply as string, streaming: false } : m))
+        prev.map((m) =>
+          m.id === assistantId ? { ...m, text: payload.reply as string, streaming: false } : m
+        )
       );
       if (autoSpeak) {
         void speakMessage(assistantId, payload.reply as string);
@@ -927,7 +1155,7 @@ export function HuckAssistant({
     audioCacheRef.current.forEach((url) => URL.revokeObjectURL(url));
     audioCacheRef.current.clear();
     setLoading(false);
-    setMessages([WELCOME_MESSAGE]);
+    setMessages([]);
     setInput('');
     try {
       window.sessionStorage.removeItem(STORAGE_KEY);
@@ -936,7 +1164,7 @@ export function HuckAssistant({
     }
   };
 
-  const hasConversation = messages.length > 1;
+  const hasConversation = messages.length > 0;
   const starters = useMemo(
     () => getContextStarters(mode, pageContext),
     [mode, pageContext]
@@ -944,14 +1172,14 @@ export function HuckAssistant({
 
   const lastAssistantIdx = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i -= 1) {
-      if (messages[i].role === 'assistant' && messages[i].id !== 'welcome') return i;
+      if (messages[i].role === 'assistant') return i;
     }
     return -1;
   }, [messages]);
 
   return (
     <>
-      {/* Floating launcher button (desktop only; mobile uses icon button beside bottom nav) */}
+      {/* Desktop floating launcher button (mobile uses icon button beside bottom nav) */}
       <AnimatePresence>
         {!open && (
           <motion.button
@@ -963,7 +1191,7 @@ export function HuckAssistant({
             whileTap={{ scale: 0.96 }}
             type="button"
             onClick={onOpen}
-            aria-label="Ask Huck, Game and Web Dev AI Professor"
+            aria-label="Ask Huck, Game and Web Dev Professor"
             className="hidden min-[1100px]:inline-flex fixed bottom-6 right-6 z-40 h-11 pl-3 pr-4 rounded-full bg-[var(--navy)] text-[var(--cream)] border border-[var(--line-strong)] shadow-[0_14px_30px_-10px_rgba(6,12,26,0.5)] items-center gap-2 text-xs font-semibold cursor-pointer hover:bg-[var(--accent)] hover:text-white transition-colors"
           >
             <span className="w-6 h-6 rounded-full bg-white/15 grid place-items-center shrink-0">
@@ -985,56 +1213,59 @@ export function HuckAssistant({
             transition={{ duration: shouldReduceMotion ? 0.01 : 0.16 }}
             onClick={onClose}
             aria-hidden="true"
-            className="sm:hidden fixed inset-0 z-[68] bg-black/45 backdrop-blur-xs"
+            className="sm:hidden fixed inset-0 z-[68] bg-black/50 backdrop-blur-xs"
           />
         )}
       </AnimatePresence>
 
-      {/* Chat panel: bottom sheet on mobile, floating card (or expanded study panel) on tablet/desktop */}
+      {/* Chat panel: bottom sheet on mobile, clean studio card on tablet/desktop */}
       <AnimatePresence>
         {open && (
           <motion.aside
             role="dialog"
             aria-modal="false"
-            aria-label="Huck AI Professor"
-            initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 24, scale: 0.98 }}
+            aria-label="Huck, Game and Web Dev Professor"
+            initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 20, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.98 }}
-            transition={{ duration: shouldReduceMotion ? 0.01 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.98 }}
+            transition={{ duration: shouldReduceMotion ? 0.01 : 0.2, ease: [0.22, 1, 0.36, 1] }}
             className={`fixed inset-x-0 bottom-0 sm:inset-x-auto sm:bottom-6 sm:right-5 min-[1100px]:right-6 z-[70] w-full ${
               expanded
-                ? 'sm:w-[min(600px,calc(100vw-40px))] sm:h-[min(760px,calc(100dvh-56px))]'
-                : 'sm:w-[420px] sm:h-[min(640px,calc(100dvh-64px))]'
-            } h-[min(88dvh,660px)] flex flex-col rounded-t-[24px] rounded-b-none sm:rounded-[22px] overflow-hidden bg-[var(--paper)] border-t border-[var(--line-strong)] sm:border shadow-[0_28px_72px_-20px_rgba(6,12,26,0.58)] transition-[width,height] duration-200`}
+                ? 'sm:w-[min(640px,calc(100vw-40px))] sm:h-[min(780px,calc(100dvh-48px))]'
+                : 'sm:w-[440px] sm:h-[min(680px,calc(100dvh-56px))]'
+            } h-[min(90dvh,720px)] flex flex-col rounded-t-[26px] rounded-b-none sm:rounded-[22px] overflow-hidden bg-[var(--paper)] border-t border-[var(--line-strong)] sm:border shadow-[0_28px_72px_-20px_rgba(6,12,26,0.58)] transition-[width,height] duration-200`}
           >
-            {/* Mobile drag handle indicator */}
+            {/* Mobile drag handle */}
             <div
               aria-hidden="true"
-              className="sm:hidden flex justify-center pt-2 pb-0.5 bg-[var(--cream)] shrink-0"
+              className="sm:hidden flex justify-center pt-2.5 pb-1 bg-[var(--paper)] shrink-0"
             >
-              <span className="w-10 h-1 rounded-full bg-[var(--line-strong)]" />
+              <span className="w-9 h-1 rounded-full bg-[var(--line-strong)]" />
             </div>
 
-            {/* Header */}
-            <div className="px-4 py-2.5 bg-[var(--cream)] border-b border-[var(--line)] flex items-center justify-between gap-3 shrink-0">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-2xl bg-[var(--accent)] text-white grid place-items-center shrink-0 shadow-[0_8px_18px_-10px_rgba(var(--accent-rgb),0.7)]">
+            {/* Clean Editorial Header */}
+            <header className="px-4 sm:px-5 pt-2 sm:pt-3.5 pb-2.5 bg-[var(--paper)] flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-full bg-[var(--accent)] text-white grid place-items-center shrink-0">
                   <GraduationCap className="w-4.5 h-4.5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-[var(--navy)] leading-tight flex items-center gap-1.5">
-                    <span>Huck</span>
-                    <Sparkles className="w-3 h-3 text-[var(--accent-ink)]" aria-hidden="true" />
-                  </p>
-                  <p className="text-[11px] text-[var(--muted)] truncate">
-                    {pageContext?.projectTitle
-                      ? `Context: ${pageContext.projectTitle}`
-                      : 'Game & Web Dev Professor'}
+                  <h2 className="text-[15px] font-bold tracking-[-0.015em] text-[var(--navy)] leading-tight truncate">
+                    Huck
+                  </h2>
+                  <p className="text-[11.5px] text-[var(--muted)] truncate mt-0.5">
+                    Game &amp; Web Dev Professor
+                    {pageContext?.projectTitle && (
+                      <>
+                        <span aria-hidden="true"> · </span>
+                        <span className="text-[var(--navy)]">{pageContext.projectTitle}</span>
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-0.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
@@ -1043,22 +1274,36 @@ export function HuckAssistant({
                     if (!next) stopSpeaking();
                   }}
                   aria-pressed={autoSpeak}
-                  title={autoSpeak ? 'Auto voice on (tap to mute)' : 'Turn on Huck auto voice'}
-                  aria-label={autoSpeak ? 'Mute Huck auto voice' : 'Turn on Huck auto voice'}
-                  className={`w-8 h-8 rounded-full grid place-items-center transition-colors cursor-pointer ${
+                  title={autoSpeak ? 'Mute auto voice' : 'Turn on auto voice'}
+                  aria-label={autoSpeak ? 'Mute auto voice' : 'Turn on auto voice'}
+                  className={`w-9 h-9 rounded-full grid place-items-center transition-colors cursor-pointer ${
                     autoSpeak
                       ? 'bg-[var(--accent)]/15 text-[var(--accent-ink)]'
                       : 'text-[var(--muted)] hover:text-[var(--navy)] hover:bg-[var(--tint)]'
                   }`}
                 >
-                  {autoSpeak ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                  {autoSpeak ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen((prev) => !prev)}
+                  aria-expanded={settingsOpen}
+                  title="Style and voice settings"
+                  aria-label="Style and voice settings"
+                  className={`w-9 h-9 rounded-full grid place-items-center transition-colors cursor-pointer ${
+                    settingsOpen
+                      ? 'bg-[var(--navy)] text-[var(--cream)]'
+                      : 'text-[var(--muted)] hover:text-[var(--navy)] hover:bg-[var(--tint)]'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setExpanded((prev) => !prev)}
                   title={expanded ? 'Compact view' : 'Expand study view'}
                   aria-label={expanded ? 'Compact view' : 'Expand study view'}
-                  className="hidden sm:grid w-8 h-8 rounded-full place-items-center text-[var(--muted)] hover:text-[var(--navy)] hover:bg-[var(--tint)] transition-colors cursor-pointer"
+                  className="hidden sm:grid w-9 h-9 rounded-full place-items-center text-[var(--muted)] hover:text-[var(--navy)] hover:bg-[var(--tint)] transition-colors cursor-pointer"
                 >
                   {expanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
                 </button>
@@ -1066,9 +1311,9 @@ export function HuckAssistant({
                   <button
                     type="button"
                     onClick={handleReset}
-                    title="Start a new chat"
-                    aria-label="Start a new chat"
-                    className="w-8 h-8 rounded-full grid place-items-center text-[var(--muted)] hover:text-[var(--navy)] hover:bg-[var(--tint)] transition-colors cursor-pointer"
+                    title="New conversation"
+                    aria-label="New conversation"
+                    className="w-9 h-9 rounded-full grid place-items-center text-[var(--muted)] hover:text-[var(--navy)] hover:bg-[var(--tint)] transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>
@@ -1078,291 +1323,456 @@ export function HuckAssistant({
                   onClick={onClose}
                   title="Close Huck"
                   aria-label="Close Huck"
-                  className="w-8 h-8 rounded-full grid place-items-center text-[var(--muted)] hover:text-[var(--navy)] hover:bg-[var(--tint)] transition-colors cursor-pointer"
+                  className="w-9 h-9 rounded-full grid place-items-center text-[var(--muted)] hover:text-[var(--navy)] hover:bg-[var(--tint)] transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-            </div>
+            </header>
 
-            {/* Topic focus + Teaching style bar */}
-            <div className="px-3.5 py-2 border-b border-[var(--line)] bg-[var(--paper)] space-y-1.5 shrink-0">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                {(Object.keys(HUCK_MODE_LABELS) as HuckFocusMode[]).map((key) => {
-                  const active = mode === key;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setMode(key)}
-                      aria-pressed={active}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-[var(--accent)] text-white'
-                          : 'bg-[var(--cream)] border border-[var(--line)] text-[var(--muted)] hover:text-[var(--navy)]'
-                      }`}
-                    >
-                      {HUCK_MODE_LABELS[key]}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center justify-between gap-2">
-                <div className="inline-flex items-center p-0.5 rounded-full bg-[var(--cream)] border border-[var(--line)]">
-                  {(Object.keys(HUCK_STYLE_LABELS) as HuckTeachingStyle[]).map((key) => {
-                    const active = style === key;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setStyle(key)}
-                        aria-pressed={active}
-                        className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-[var(--navy)] text-[var(--cream)]'
-                            : 'text-[var(--muted)] hover:text-[var(--navy)]'
-                        }`}
-                      >
-                        {HUCK_STYLE_LABELS[key]}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setVoicePickerOpen((prev) => !prev)}
-                  aria-expanded={voicePickerOpen}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--cream)] border border-[var(--line)] text-[10.5px] font-medium text-[var(--navy)] hover:border-[var(--accent)] transition-colors cursor-pointer shrink-0"
-                >
-                  <Volume2 className="w-3 h-3 text-[var(--accent-ink)]" />
-                  <span>{voice}</span>
-                </button>
-              </div>
-
-              {voicePickerOpen && (
-                <div className="flex items-center gap-1.5 overflow-x-auto pt-0.5">
-                  {HUCK_VOICES.map((v) => {
-                    const selected = voice === v;
-                    return (
-                      <button
-                        key={v}
-                        type="button"
-                        onClick={() => {
-                          setVoice(v);
-                          setVoicePickerOpen(false);
-                        }}
-                        title={HUCK_VOICE_DESCRIPTIONS[v]}
-                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                          selected
-                            ? 'bg-[var(--accent)] text-white'
-                            : 'bg-[var(--white)] border border-[var(--line)] text-[var(--muted)] hover:text-[var(--navy)]'
-                        }`}
-                      >
-                        {v}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Messages */}
-            <div
-              ref={scrollRef}
-              className="flex-1 overflow-y-auto shell-scroll px-4 py-4 space-y-3 text-[13px]"
-            >
-              {messages.map((msg, idx) => {
-                const isUser = msg.role === 'user';
-                const isWaiting = msg.streaming && !msg.text;
-                const isLatestAssistant = idx === lastAssistantIdx && !msg.streaming && !msg.error;
-                const mentionedProjects =
-                  !isUser && !msg.error && !msg.streaming && msg.id !== 'welcome'
-                    ? detectMentionedProjects(msg.text)
-                    : [];
-                const mentionsContact =
-                  !isUser &&
-                  !msg.error &&
-                  !msg.streaming &&
-                  msg.id !== 'welcome' &&
-                  /contact page|karlbalaton10@gmail\.com|reach karl|hire karl/i.test(msg.text);
-
+            {/* Single Clean Underline Topic Tabs */}
+            <div className="px-4 sm:px-5 border-b border-[var(--line)] bg-[var(--paper)] flex items-center gap-5 overflow-x-auto shrink-0">
+              {(Object.keys(HUCK_MODE_LABELS) as HuckFocusMode[]).map((key) => {
+                const active = mode === key;
                 return (
-                  <div key={msg.id} className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
-                    <div
-                      className={`max-w-[90%] rounded-[16px] px-3.5 py-2.5 ${
-                        isUser
-                          ? 'bg-[var(--accent)] text-white rounded-br-[4px]'
-                          : msg.error
-                          ? 'bg-[var(--error)]/10 text-[var(--error)] border border-[var(--error)]/30 rounded-bl-[4px]'
-                          : 'bg-[var(--cream)] text-[var(--navy)] border border-[var(--line)] rounded-bl-[4px]'
-                      }`}
-                    >
-                      {isWaiting ? (
-                        <div className="inline-flex items-center gap-1.5 text-xs text-[var(--muted)]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-bounce" />
-                          <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-bounce [animation-delay:120ms]" />
-                          <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-bounce [animation-delay:240ms]" />
-                          <span className="ml-1">Huck is thinking</span>
-                        </div>
-                      ) : (
-                        <FormattedMessage text={msg.text} isUser={isUser} streaming={msg.streaming} />
-                      )}
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setMode(key)}
+                    aria-pressed={active}
+                    className={`relative pb-2.5 pt-1 text-[12px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                      active
+                        ? 'text-[var(--navy)]'
+                        : 'text-[var(--muted)] hover:text-[var(--navy)]'
+                    }`}
+                  >
+                    <span>{SHORT_MODE_LABELS[key]}</span>
+                    {active && (
+                      <motion.span
+                        layoutId="huck-topic-underline"
+                        transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                        className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[var(--accent)]"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Collapsible Style & Voice Preferences Tray */}
+            <AnimatePresence initial={false}>
+              {settingsOpen && (
+                <motion.div
+                  key="huck-settings-tray"
+                  initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                  className="overflow-hidden border-b border-[var(--line)] bg-[var(--cream)] shrink-0"
+                >
+                  <div className="px-4 sm:px-5 py-3.5 space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[11.5px] font-medium text-[var(--muted)]">
+                        Answer style
+                      </span>
+                      <div className="inline-flex items-center p-0.5 rounded-[10px] bg-[var(--paper)] border border-[var(--line)]">
+                        {(Object.keys(HUCK_STYLE_LABELS) as HuckTeachingStyle[]).map((key) => {
+                          const active = style === key;
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              onClick={() => setStyle(key)}
+                              aria-pressed={active}
+                              className={`px-2.5 py-1 rounded-[8px] text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                                active
+                                  ? 'bg-[var(--navy)] text-[var(--cream)]'
+                                  : 'text-[var(--muted)] hover:text-[var(--navy)]'
+                              }`}
+                            >
+                              {HUCK_STYLE_LABELS[key]}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
-                    {/* Smart portfolio shortcut chips */}
-                    {(mentionedProjects.length > 0 || mentionsContact) && (
-                      <div className="mt-1.5 flex flex-wrap gap-1.5 max-w-[92%]">
-                        {onOpenProject &&
-                          mentionedProjects.map((proj) => (
-                            <button
-                              key={proj.id}
-                              type="button"
-                              onClick={() => {
-                                onOpenProject(proj.id);
-                                if (window.innerWidth < 640) onClose();
-                              }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--white)] border border-[var(--line)] text-[11px] font-medium text-[var(--navy)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)] transition-colors cursor-pointer"
-                            >
-                              <span>Open {proj.title}</span>
-                              <ArrowUpRight className="w-3 h-3" />
-                            </button>
-                          ))}
-                        {onNavigate && mentionsContact && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onNavigate('contact');
-                              if (window.innerWidth < 640) onClose();
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--accent)]/10 border border-[var(--accent)]/30 text-[11px] font-medium text-[var(--accent-ink)] hover:bg-[var(--accent)] hover:text-white transition-colors cursor-pointer"
-                          >
-                            <Mail className="w-3 h-3" />
-                            <span>Contact Karl</span>
-                          </button>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Action buttons on assistant replies */}
-                    {!isUser && !msg.streaming && !msg.error && (
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-medium text-[var(--muted)]">Voice</span>
+                          <span className="text-[var(--muted)] truncate">
+                            {HUCK_VOICE_DESCRIPTIONS[voice]}
+                          </span>
+                        </div>
                         <button
                           type="button"
-                          onClick={() => void speakMessage(msg.id, msg.text)}
-                          aria-label={
-                            speakingId === msg.id
-                              ? 'Stop Huck voice'
-                              : audioLoadingId === msg.id
-                              ? 'Preparing Huck voice'
-                              : 'Listen to Huck read this aloud'
+                          onClick={() =>
+                            void speakMessage(
+                              `voice-preview-${voice}`,
+                              HUCK_VOICE_SAMPLE_LINES[voice],
+                              voice
+                            )
                           }
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-medium transition-colors cursor-pointer ${
-                            speakingId === msg.id
-                              ? 'bg-[var(--accent)] text-white'
-                              : 'text-[var(--muted)] hover:text-[var(--navy)] hover:bg-[var(--cream)]'
-                          }`}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-ink)] hover:text-[var(--navy)] cursor-pointer shrink-0 transition-colors"
                         >
-                          {audioLoadingId === msg.id ? (
+                          {audioLoadingId === `voice-preview-${voice}` ? (
                             <Loader2 className="w-3 h-3 animate-spin" />
-                          ) : speakingId === msg.id ? (
+                          ) : speakingId === `voice-preview-${voice}` ? (
                             <Square className="w-2.5 h-2.5 fill-current" />
                           ) : (
                             <Volume2 className="w-3 h-3" />
                           )}
                           <span>
-                            {audioLoadingId === msg.id
+                            {audioLoadingId === `voice-preview-${voice}`
                               ? 'Loading'
-                              : speakingId === msg.id
+                              : speakingId === `voice-preview-${voice}`
                               ? 'Stop'
-                              : 'Listen'}
+                              : 'Preview'}
                           </span>
                         </button>
-
-                        {msg.id !== 'welcome' && (
-                          <button
-                            type="button"
-                            onClick={() => void copyMessage(msg.id, msg.text)}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] text-[var(--muted)] hover:text-[var(--navy)] hover:bg-[var(--cream)] transition-colors cursor-pointer"
-                          >
-                            {copiedId === msg.id ? (
-                              <Check className="w-3 h-3 text-emerald-500" />
-                            ) : (
-                              <Copy className="w-3 h-3" />
-                            )}
-                            <span>{copiedId === msg.id ? 'Copied' : 'Copy'}</span>
-                          </button>
-                        )}
-
-                        {isLatestAssistant && !loading && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => void sendMessage('Explain that in a simpler way with an easy analogy.', 'simple')}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-medium text-[var(--muted)] bg-[var(--white)] border border-[var(--line)] hover:border-[var(--accent)] hover:text-[var(--navy)] transition-colors cursor-pointer"
-                            >
-                              <span>Simpler</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void sendMessage('Show me a practical code example for that.', 'code')}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-medium text-[var(--muted)] bg-[var(--white)] border border-[var(--line)] hover:border-[var(--accent)] hover:text-[var(--navy)] transition-colors cursor-pointer"
-                            >
-                              <Code2 className="w-3 h-3" />
-                              <span>Code example</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void sendMessage('Quiz me on what we just covered with one question.')}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-medium text-[var(--muted)] bg-[var(--white)] border border-[var(--line)] hover:border-[var(--accent)] hover:text-[var(--navy)] transition-colors cursor-pointer"
-                            >
-                              <HelpCircle className="w-3 h-3" />
-                              <span>Quiz me</span>
-                            </button>
-                          </>
-                        )}
                       </div>
-                    )}
-                    {!isUser && !msg.streaming && msg.error && lastQuestionRef.current && (
-                      <div className="mt-1.5 flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={loading}
-                          onClick={() => void sendMessage(lastQuestionRef.current)}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-medium text-[var(--navy)] bg-[var(--white)] border border-[var(--line)] hover:border-[var(--accent)] cursor-pointer disabled:opacity-40"
-                        >
-                          <RefreshCw className="w-3 h-3" />
-                          <span>Retry</span>
-                        </button>
+                      <div className="grid grid-cols-5 gap-1.5">
+                        {HUCK_VOICES.map((v) => {
+                          const selected = voice === v;
+                          return (
+                            <button
+                              key={v}
+                              type="button"
+                              onClick={() => setVoice(v)}
+                              aria-pressed={selected}
+                              className={`py-1.5 rounded-[8px] text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                                selected
+                                  ? 'bg-[var(--accent)] text-white'
+                                  : 'bg-[var(--paper)] border border-[var(--line)] text-[var(--muted)] hover:text-[var(--navy)]'
+                              }`}
+                            >
+                              {v}
+                            </button>
+                          );
+                        })}
                       </div>
-                    )}
+                    </div>
                   </div>
-                );
-              })}
+                </motion.div>
+              )}
+            </AnimatePresence>
 
-              {!hasConversation && !loading && (
-                <div className="pt-1 space-y-2">
-                  <p className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--muted)]">
-                    Try asking Huck
-                  </p>
-                  <div className="flex flex-col gap-1.5">
-                    {starters.map((prompt) => (
-                      <button
-                        key={prompt}
-                        type="button"
-                        onClick={() => void sendMessage(prompt)}
-                        className="text-left px-3 py-2 rounded-[12px] bg-[var(--white)] border border-[var(--line)] text-xs text-[var(--navy)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)] transition-colors cursor-pointer"
-                      >
-                        {prompt}
-                      </button>
-                    ))}
+            {/* Conversation Stream */}
+            <div className="relative flex-1 min-h-0 flex flex-col">
+              <div
+                ref={scrollRef}
+                onScroll={handleConversationScroll}
+                className="flex-1 overflow-y-auto shell-scroll px-4 sm:px-5 py-5"
+              >
+                {!hasConversation && !loading ? (
+                <div className="h-full flex flex-col justify-between gap-6 py-2">
+                  <div className="space-y-2.5 pt-2">
+                    <div className="w-11 h-11 rounded-[14px] bg-[var(--cream)] border border-[var(--line)] text-[var(--accent-ink)] grid place-items-center">
+                      <GraduationCap className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-[20px] font-bold tracking-[-0.025em] text-[var(--navy)] leading-snug pt-1">
+                      What would you like to learn?
+                    </h3>
+                    <p className="text-[13.5px] leading-[1.6] text-[var(--muted)] max-w-[34ch]">
+                      Ask about Unity, C#, multiplayer networking, React, APIs, databases, or Karl&apos;s projects.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <p className="text-[11.5px] font-medium text-[var(--muted)]">
+                      Quick prompts
+                    </p>
+                    <div className="grid grid-cols-1 gap-2">
+                      {starters.map((prompt) => (
+                        <button
+                          key={prompt}
+                          type="button"
+                          onClick={() => void sendMessage(prompt)}
+                          className="group flex items-center justify-between gap-3 text-left px-3.5 py-3 rounded-[14px] bg-[var(--cream)] border border-[var(--line)] text-[13px] font-medium text-[var(--navy)] hover:border-[var(--accent)] transition-colors cursor-pointer"
+                        >
+                          <span className="leading-snug">{prompt}</span>
+                          <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-[var(--muted)] group-hover:text-[var(--accent-ink)] transition-colors" />
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
+              ) : (
+                <div className="space-y-6 text-[13.5px]">
+                  {messages.map((msg, idx) => {
+                    const isUser = msg.role === 'user';
+                    const isWaiting = msg.streaming && !msg.text;
+                    const isLatestAssistant =
+                      idx === lastAssistantIdx && !msg.streaming && !msg.error;
+                    const mentionedProjects =
+                      !isUser && !msg.error && !msg.streaming
+                        ? detectMentionedProjects(msg.text)
+                        : [];
+                    const mentionsContact =
+                      !isUser &&
+                      !msg.error &&
+                      !msg.streaming &&
+                      /contact page|karlbalaton10@gmail\.com|reach karl|hire karl/i.test(msg.text);
+
+                    if (isUser) {
+                      return (
+                        <div key={msg.id} className="flex justify-end">
+                          <div className="max-w-[85%] rounded-[18px] rounded-br-[5px] bg-[var(--accent)] text-white px-4 py-2.5 text-[13.5px]">
+                            <FormattedMessage text={msg.text} isUser />
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div key={msg.id} className="flex items-start gap-2.5">
+                        <div className="w-7 h-7 mt-0.5 rounded-full bg-[var(--cream)] border border-[var(--line)] text-[var(--accent-ink)] grid place-items-center shrink-0">
+                          <GraduationCap className="w-3.5 h-3.5" />
+                        </div>
+
+                        <div className="flex-1 min-w-0 space-y-2">
+                          <div
+                            className={
+                              msg.error
+                                ? 'rounded-[14px] bg-[var(--error)]/10 border border-[var(--error)]/25 px-3.5 py-2.5 text-[13px] text-[var(--error)] leading-[1.55]'
+                                : 'text-[13.5px]'
+                            }
+                          >
+                            {isWaiting ? (
+                              <div className="inline-flex items-center gap-1.5 py-1 text-[12.5px] text-[var(--muted)]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-bounce" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-bounce [animation-delay:120ms]" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-bounce [animation-delay:240ms]" />
+                                <span className="ml-1">Thinking</span>
+                              </div>
+                            ) : msg.error ? (
+                              <p>{msg.text}</p>
+                            ) : (
+                              <FormattedMessage
+                                text={msg.text}
+                                isUser={false}
+                                streaming={msg.streaming}
+                              />
+                            )}
+                          </div>
+
+                          {/* Contextual portfolio shortcuts */}
+                          {(mentionedProjects.length > 0 || mentionsContact) && (
+                            <div className="flex flex-wrap gap-1.5 pt-0.5">
+                              {onOpenProject &&
+                                mentionedProjects.map((proj) => (
+                                  <button
+                                    key={proj.id}
+                                    type="button"
+                                    onClick={() => {
+                                      onOpenProject(proj.id);
+                                      if (window.innerWidth < 640) onClose();
+                                    }}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[10px] bg-[var(--cream)] border border-[var(--line)] text-[11.5px] font-medium text-[var(--navy)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)] transition-colors cursor-pointer"
+                                  >
+                                    <span>Open {proj.title}</span>
+                                    <ArrowUpRight className="w-3 h-3" />
+                                  </button>
+                                ))}
+                              {onNavigate && mentionsContact && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onNavigate('contact');
+                                    if (window.innerWidth < 640) onClose();
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[10px] bg-[var(--accent)]/10 border border-[var(--accent)]/25 text-[11.5px] font-medium text-[var(--accent-ink)] hover:bg-[var(--accent)] hover:text-white transition-colors cursor-pointer"
+                                >
+                                  <Mail className="w-3 h-3" />
+                                  <span>Contact Karl</span>
+                                </button>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Quiet unboxed action links */}
+                          {!msg.streaming && !msg.error && (
+                            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 pt-0.5 text-[11.5px] text-[var(--muted)]">
+                              <button
+                                type="button"
+                                onClick={() => void speakMessage(msg.id, msg.text)}
+                                aria-label={
+                                  speakingId === msg.id
+                                    ? 'Stop voice'
+                                    : audioLoadingId === msg.id
+                                    ? 'Loading voice'
+                                    : 'Listen to reply'
+                                }
+                                className={`inline-flex items-center gap-1 font-medium transition-colors cursor-pointer ${
+                                  speakingId === msg.id
+                                    ? 'text-[var(--accent-ink)]'
+                                    : 'hover:text-[var(--navy)]'
+                                }`}
+                              >
+                                {audioLoadingId === msg.id ? (
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                ) : speakingId === msg.id ? (
+                                  <Square className="w-2.5 h-2.5 fill-current" />
+                                ) : (
+                                  <Volume2 className="w-3 h-3" />
+                                )}
+                                <span>
+                                  {audioLoadingId === msg.id
+                                    ? 'Loading'
+                                    : speakingId === msg.id
+                                    ? 'Stop'
+                                    : 'Listen'}
+                                </span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => void copyMessage(msg.id, msg.text)}
+                                className="inline-flex items-center gap-1 font-medium hover:text-[var(--navy)] transition-colors cursor-pointer"
+                              >
+                                {copiedId === msg.id ? (
+                                  <Check className="w-3 h-3 text-emerald-500" />
+                                ) : (
+                                  <Copy className="w-3 h-3" />
+                                )}
+                                <span>{copiedId === msg.id ? 'Copied' : 'Copy'}</span>
+                              </button>
+
+                              {isLatestAssistant && !loading && (() => {
+                                const prevUserText = (() => {
+                                  for (let j = idx - 1; j >= 0; j -= 1) {
+                                    if (messages[j].role === 'user') return messages[j].text;
+                                  }
+                                  return lastQuestionRef.current;
+                                })();
+                                return (
+                                  <>
+                                    <span aria-hidden="true" className="text-[var(--line-strong)]">
+                                      ·
+                                    </span>
+                                    {prevUserText && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          void sendMessage(prevUserText, undefined, {
+                                            replaceAssistantId: msg.id,
+                                          })
+                                        }
+                                        className="inline-flex items-center gap-1 font-medium hover:text-[var(--navy)] transition-colors cursor-pointer"
+                                      >
+                                        <RefreshCw className="w-3 h-3" />
+                                        <span>Retry</span>
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void sendMessage(
+                                          'Explain that in a simpler way with an easy analogy.',
+                                          'simple'
+                                        )
+                                      }
+                                      className="font-medium hover:text-[var(--navy)] transition-colors cursor-pointer"
+                                    >
+                                      Simpler
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void sendMessage(
+                                          'Go deeper on that with trade offs and edge cases.',
+                                          'deep'
+                                        )
+                                      }
+                                      className="font-medium hover:text-[var(--navy)] transition-colors cursor-pointer"
+                                    >
+                                      Deeper
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void sendMessage(
+                                          'Show me a practical code example for that.',
+                                          'code'
+                                        )
+                                      }
+                                      className="inline-flex items-center gap-1 font-medium hover:text-[var(--navy)] transition-colors cursor-pointer"
+                                    >
+                                      <Code2 className="w-3 h-3" />
+                                      <span>Code</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void sendMessage(
+                                          'Quiz me on what we just covered with one question.'
+                                        )
+                                      }
+                                      className="inline-flex items-center gap-1 font-medium hover:text-[var(--navy)] transition-colors cursor-pointer"
+                                    >
+                                      <HelpCircle className="w-3 h-3" />
+                                      <span>Quiz me</span>
+                                    </button>
+                                  </>
+                                );
+                              })()}
+                            </div>
+                          )}
+
+                          {!msg.streaming && msg.error && (() => {
+                            const retryText = (() => {
+                              for (let j = idx - 1; j >= 0; j -= 1) {
+                                if (messages[j].role === 'user') return messages[j].text;
+                              }
+                              return lastQuestionRef.current;
+                            })();
+                            if (!retryText) return null;
+                            return (
+                              <button
+                                type="button"
+                                disabled={loading}
+                                onClick={() =>
+                                  void sendMessage(retryText, undefined, {
+                                    replaceAssistantId: msg.id,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--navy)] hover:text-[var(--accent-ink)] cursor-pointer disabled:opacity-40"
+                              >
+                                <RefreshCw className="w-3 h-3" />
+                                <span>Try again</span>
+                              </button>
+                            );
+                          })()}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
+              </div>
+
+              <AnimatePresence>
+                {showJumpToBottom && (
+                  <motion.button
+                    key="huck-jump-bottom"
+                    type="button"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 8 }}
+                    transition={{ duration: 0.14 }}
+                    onClick={() => scrollToBottom('smooth')}
+                    aria-label="Jump to latest message"
+                    className="absolute bottom-3 left-1/2 -translate-x-1/2 h-8 px-3 rounded-full bg-[var(--navy)] text-[var(--cream)] shadow-md text-[11.5px] font-medium inline-flex items-center gap-1.5 hover:bg-[var(--accent)] hover:text-white transition-colors cursor-pointer"
+                  >
+                    <ArrowDown className="w-3 h-3" />
+                    <span>Latest</span>
+                  </motion.button>
+                )}
+              </AnimatePresence>
             </div>
 
-            {/* Composer */}
+            {/* Clean Elevated Composer */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1374,10 +1784,10 @@ export function HuckAssistant({
                   void sendMessage(input);
                 }
               }}
-              className="p-3 pb-[max(12px,env(safe-area-inset-bottom))] bg-[var(--cream)] border-t border-[var(--line)] shrink-0"
+              className="px-4 sm:px-5 pt-2.5 pb-[max(14px,env(safe-area-inset-bottom))] bg-[var(--paper)] border-t border-[var(--line)] shrink-0"
             >
               {voiceNotice && (
-                <div className="mb-2 px-3 py-1.5 rounded-[10px] bg-[var(--error)]/10 border border-[var(--error)]/25 text-[11px] text-[var(--error)] flex items-center justify-between gap-2">
+                <div className="mb-2.5 px-3 py-2 rounded-[12px] bg-[var(--error)]/10 border border-[var(--error)]/25 text-[11.5px] text-[var(--error)] flex items-center justify-between gap-2">
                   <span>{voiceNotice}</span>
                   <button
                     type="button"
@@ -1385,16 +1795,20 @@ export function HuckAssistant({
                     aria-label="Dismiss notice"
                     className="shrink-0 cursor-pointer hover:opacity-75"
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
               )}
 
               {recording ? (
-                <div className="flex items-center justify-between gap-2 rounded-[16px] bg-[var(--white)] border border-[var(--error)]/50 px-3 py-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[var(--error)] animate-pulse shrink-0" />
-                    <span className="text-[12.5px] font-medium text-[var(--navy)] truncate">
+                <div className="flex items-center justify-between gap-3 rounded-[18px] bg-[var(--cream)] border border-[var(--error)]/40 pl-4 pr-2.5 py-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="flex items-end gap-0.5 h-3.5 shrink-0" aria-hidden="true">
+                      <span className="w-0.5 h-2 rounded-full bg-[var(--error)] animate-pulse" />
+                      <span className="w-0.5 h-3.5 rounded-full bg-[var(--error)] animate-pulse [animation-delay:120ms]" />
+                      <span className="w-0.5 h-2.5 rounded-full bg-[var(--error)] animate-pulse [animation-delay:240ms]" />
+                    </span>
+                    <span className="text-[13px] font-medium text-[var(--navy)] tabular-nums truncate">
                       Listening {formatSeconds(recordingSeconds)}
                     </span>
                   </div>
@@ -1403,15 +1817,15 @@ export function HuckAssistant({
                       type="button"
                       onClick={cancelRecording}
                       aria-label="Cancel recording"
-                      className="w-8 h-8 rounded-full bg-[var(--cream)] text-[var(--muted)] hover:text-[var(--navy)] grid place-items-center cursor-pointer"
+                      className="w-9 h-9 rounded-full bg-[var(--paper)] border border-[var(--line)] text-[var(--muted)] hover:text-[var(--navy)] grid place-items-center cursor-pointer transition-colors"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <X className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
                       onClick={stopRecording}
                       aria-label="Stop and transcribe"
-                      className="h-8 px-3 rounded-full bg-[var(--error)] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+                      className="h-9 px-3.5 rounded-full bg-[var(--error)] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer transition-opacity"
                     >
                       <Square className="w-2.5 h-2.5 fill-current" />
                       <span>Done</span>
@@ -1419,7 +1833,7 @@ export function HuckAssistant({
                   </div>
                 </div>
               ) : (
-                <div className="flex items-end gap-1.5 rounded-[16px] bg-[var(--white)] border border-[var(--line)] focus-within:border-[var(--accent)] pl-3 pr-2 py-2 transition-colors">
+                <div className="flex items-end gap-2 rounded-[20px] bg-[var(--cream)] border border-[var(--line)] focus-within:border-[var(--accent)] pl-4 pr-2 py-2 transition-colors">
                   <label htmlFor="huck-chat-input" className="sr-only">
                     Ask Huck a question about game or web development
                   </label>
@@ -1438,12 +1852,12 @@ export function HuckAssistant({
                     }}
                     placeholder={
                       transcribing
-                        ? 'Turning your voice into text...'
+                        ? 'Transcribing your voice...'
                         : pageContext?.projectTitle
-                        ? `Ask about ${pageContext.projectTitle} or tap mic...`
-                        : 'Type or tap mic to talk to Huck...'
+                        ? `Ask about ${pageContext.projectTitle}...`
+                        : 'Ask Huck anything...'
                     }
-                    className="flex-1 resize-none max-h-[120px] bg-transparent text-[13px] text-[var(--navy)] placeholder:text-[var(--muted)] focus:outline-none leading-[1.45]"
+                    className="flex-1 resize-none max-h-[128px] py-1.5 bg-transparent text-[13.5px] text-[var(--navy)] placeholder:text-[var(--muted)] focus:outline-none leading-[1.45]"
                   />
                   <button
                     type="button"
@@ -1451,12 +1865,12 @@ export function HuckAssistant({
                     onClick={() => void startRecording()}
                     aria-label="Talk to Huck using microphone"
                     title="Talk instead of typing"
-                    className="w-8 h-8 rounded-full bg-[var(--cream)] border border-[var(--line)] text-[var(--navy)] grid place-items-center shrink-0 hover:border-[var(--accent)] hover:text-[var(--accent-ink)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="w-9 h-9 rounded-full text-[var(--muted)] hover:text-[var(--navy)] hover:bg-[var(--tint)] grid place-items-center shrink-0 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {transcribing ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent-ink)]" />
+                      <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-ink)]" />
                     ) : (
-                      <Mic className="w-3.5 h-3.5" />
+                      <Mic className="w-4 h-4" />
                     )}
                   </button>
                   {loading ? (
@@ -1465,7 +1879,7 @@ export function HuckAssistant({
                       onClick={stopGenerating}
                       aria-label="Stop generating"
                       title="Stop generating"
-                      className="w-8 h-8 rounded-full bg-[var(--navy)] text-[var(--cream)] grid place-items-center shrink-0 hover:bg-[var(--error)] hover:text-white transition-colors cursor-pointer"
+                      className="w-9 h-9 rounded-full bg-[var(--navy)] text-[var(--cream)] grid place-items-center shrink-0 hover:bg-[var(--error)] hover:text-white transition-colors cursor-pointer"
                     >
                       <Square className="w-3 h-3 fill-current" />
                     </button>
@@ -1474,21 +1888,31 @@ export function HuckAssistant({
                       type="submit"
                       disabled={!input.trim() || transcribing}
                       aria-label="Send message to Huck"
-                      className="w-8 h-8 rounded-full bg-[var(--accent)] text-white grid place-items-center shrink-0 hover:bg-[var(--accent-hover)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="w-9 h-9 rounded-full bg-[var(--accent)] text-white grid place-items-center shrink-0 hover:bg-[var(--accent-hover)] transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                     >
-                      <Send className="w-3.5 h-3.5" />
+                      <ArrowUp className="w-4 h-4" />
                     </button>
                   )}
                 </div>
               )}
-              <div className="mt-1.5 flex items-center justify-between gap-2 px-1">
-                <p className="text-[10px] text-[var(--muted)] hidden sm:block">
-                  Enter to send · Shift + Enter for new line · Tap mic to speak
-                </p>
-                {input.length > 1100 && (
-                  <p className="text-[10px] font-mono text-[var(--muted)] ml-auto">
+
+              <div className="mt-2 flex items-center justify-between gap-2 px-1 text-[10.5px] text-[var(--muted)]">
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen((prev) => !prev)}
+                  className="hover:text-[var(--navy)] transition-colors cursor-pointer"
+                  aria-label="Change answer style and voice"
+                >
+                  {HUCK_STYLE_LABELS[style]}
+                  <span aria-hidden="true"> · </span>
+                  {voice} voice
+                </button>
+                {input.length > 1100 ? (
+                  <span className="font-mono tabular-nums">
                     {input.length}/{HUCK_MAX_MESSAGE_LENGTH}
-                  </p>
+                  </span>
+                ) : (
+                  <span className="hidden sm:inline">Enter to send</span>
                 )}
               </div>
             </form>

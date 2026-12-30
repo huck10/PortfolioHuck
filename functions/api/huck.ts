@@ -71,6 +71,13 @@ function sseChunk(event: string, data: Record<string, unknown>): string {
 
 function isRateLimited(key: string): boolean {
   const now = Date.now();
+  if (rateBuckets.size > 200) {
+    for (const [bucketKey, timestamps] of rateBuckets) {
+      const fresh = timestamps.filter((ts) => now - ts < RATE_WINDOW_MS);
+      if (fresh.length === 0) rateBuckets.delete(bucketKey);
+      else rateBuckets.set(bucketKey, fresh);
+    }
+  }
   const active = (rateBuckets.get(key) ?? []).filter((ts) => now - ts < RATE_WINDOW_MS);
   if (active.length >= RATE_MAX_REQUESTS) {
     rateBuckets.set(key, active);
@@ -181,6 +188,25 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     const readable = new ReadableStream({
       async start(controller) {
         let emittedText = false;
+        let streamClosed = false;
+        const safeEnqueue = (chunk: string) => {
+          if (streamClosed || request.signal.aborted) return;
+          try {
+            controller.enqueue(encoder.encode(chunk));
+          } catch {
+            streamClosed = true;
+          }
+        };
+        const safeClose = () => {
+          if (streamClosed) return;
+          streamClosed = true;
+          try {
+            controller.close();
+          } catch {
+            // Already closed by runtime
+          }
+        };
+
         try {
           const stream = await ai.interactions.create({
             model: HUCK_MODEL,
@@ -192,29 +218,32 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
           });
 
           for await (const event of stream) {
+            if (streamClosed || request.signal.aborted) break;
             if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
               emittedText = true;
-              controller.enqueue(encoder.encode(sseChunk('delta', { text: event.delta.text })));
+              safeEnqueue(sseChunk('delta', { text: event.delta.text }));
             }
           }
 
-          if (!emittedText) {
-            controller.enqueue(
-              encoder.encode(
+          if (!streamClosed && !request.signal.aborted) {
+            if (!emittedText) {
+              safeEnqueue(
                 sseChunk('error', {
                   error: 'Huck did not return an answer that time. Please try rephrasing your question.',
                 })
-              )
-            );
-          } else {
-            controller.enqueue(encoder.encode(sseChunk('done', { ok: true })));
+              );
+            } else {
+              safeEnqueue(sseChunk('done', { ok: true }));
+            }
           }
         } catch (err) {
           console.error('[huck] Gemini stream failed:', err instanceof Error ? err.message.slice(0, 220) : err);
-          const mapped = mapGeminiError(err);
-          controller.enqueue(encoder.encode(sseChunk('error', { error: mapped.message })));
+          if (!streamClosed && !request.signal.aborted) {
+            const mapped = mapGeminiError(err);
+            safeEnqueue(sseChunk('error', { error: mapped.message }));
+          }
         } finally {
-          controller.close();
+          safeClose();
         }
       },
     });

@@ -187,6 +187,13 @@ const huckRateBuckets = new Map<string, number[]>();
 
 function isHuckRateLimited(ipKey: string): boolean {
   const now = Date.now();
+  if (huckRateBuckets.size > 200) {
+    for (const [bucketKey, timestamps] of huckRateBuckets) {
+      const fresh = timestamps.filter((ts) => now - ts < HUCK_RATE_WINDOW_MS);
+      if (fresh.length === 0) huckRateBuckets.delete(bucketKey);
+      else huckRateBuckets.set(bucketKey, fresh);
+    }
+  }
   const active = (huckRateBuckets.get(ipKey) ?? []).filter((ts) => now - ts < HUCK_RATE_WINDOW_MS);
   if (active.length >= HUCK_RATE_MAX_REQUESTS) {
     huckRateBuckets.set(ipKey, active);
