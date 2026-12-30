@@ -821,7 +821,7 @@ VALUES
   ARRAY['Online Multiplayer Build', 'Networking & Lobbies', 'Web & PC Builds'],
   '[{"label":"Platforms","value":"Web & PC"},{"label":"Players","value":"Up to 4 Online"},{"label":"Studio","value":"00:00 Studio"}]'::jsonb,
   '16:9',
-  'TBD',
+  '2026',
   'Web & PC · Made by 00:00 Studio · Up to 4 Players Online',
   NULL,
   'View GitHub',

@@ -1393,7 +1393,7 @@ export const PROJECTS: ProjectItem[] = [
     title: "Don't Pawl Down",
     subtitle: '4 player online bamboo climbing race in 2D pixel art by 00:00 Studio',
     category: 'Online Multiplayer Games',
-    year: 'TBD',
+    year: '2026',
     featured: false,
     status: 'Completed',
     statusNote: 'Web & PC · Made by 00:00 Studio · Up to 4 Players Online',

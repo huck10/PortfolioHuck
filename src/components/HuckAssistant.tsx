@@ -1540,11 +1540,29 @@ export function HuckAssistant({
                             }
                           >
                             {isWaiting ? (
-                              <div className="inline-flex items-center gap-1.5 py-1 text-[12.5px] text-[var(--muted)]">
-                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-bounce" />
-                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-bounce [animation-delay:120ms]" />
-                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-bounce [animation-delay:240ms]" />
-                                <span className="ml-1">Thinking</span>
+                              <div
+                                role="status"
+                                aria-live="polite"
+                                className="inline-flex items-baseline gap-1.5 py-1.5 text-[13px] font-medium text-[var(--muted)]"
+                              >
+                                <span>Huck is thinking</span>
+                                <span className="inline-flex items-center gap-[3px] translate-y-[-1px]" aria-hidden="true">
+                                  <span
+                                    className={`w-[3.5px] h-[3.5px] rounded-full bg-[var(--accent)] ${
+                                      shouldReduceMotion ? 'opacity-70' : 'animate-pulse'
+                                    }`}
+                                  />
+                                  <span
+                                    className={`w-[3.5px] h-[3.5px] rounded-full bg-[var(--accent)] ${
+                                      shouldReduceMotion ? 'opacity-70' : 'animate-pulse [animation-delay:180ms]'
+                                    }`}
+                                  />
+                                  <span
+                                    className={`w-[3.5px] h-[3.5px] rounded-full bg-[var(--accent)] ${
+                                      shouldReduceMotion ? 'opacity-70' : 'animate-pulse [animation-delay:360ms]'
+                                    }`}
+                                  />
+                                </span>
                               </div>
                             ) : msg.error ? (
                               <p>{msg.text}</p>
