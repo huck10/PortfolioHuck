@@ -273,7 +273,7 @@ export function BentoHome({
               </p>
               <h3 className="text-lg font-bold text-[var(--navy)] mt-1">Projects</h3>
               <p className="text-xs text-[var(--muted)] mt-0.5">
-                Unity games, hand-tracking apps, and web systems.
+                Unity games, hand tracking apps, and web systems.
               </p>
             </div>
             <span className="w-8 h-8 rounded-full bg-[var(--tint)] grid place-items-center text-[var(--navy)] group-hover:bg-[var(--accent)] group-hover:text-white transition-colors shrink-0">
@@ -464,7 +464,7 @@ export function BentoHome({
               {topAward?.title ?? 'Young Creatives Challenge S3'}
             </p>
             <p className="text-xs text-[var(--muted)] mt-1">
-              {topAward?.outcome ?? 'Semifinalist — Game Development'}
+              {topAward?.outcome ?? 'Semifinalist, Game Development'}
             </p>
             <p className="text-[11px] font-mono text-[var(--muted)] mt-2">
               <AnimatedCounter value={credentials.length} /> timeline entries →

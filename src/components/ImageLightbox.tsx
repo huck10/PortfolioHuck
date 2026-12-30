@@ -265,7 +265,7 @@ export function ImageLightbox({
             className="flex flex-col sm:flex-row items-center justify-between gap-2.5 px-2 text-white/65"
           >
             <p className="text-[11px] font-mono">
-              Scroll or double-click to zoom · Drag when zoomed · ←/→ to browse · Esc to close
+              Scroll or double click to zoom · Drag when zoomed · ←/→ to browse · Esc to close
             </p>
             {hasMultiple && (
               <div className="flex items-center gap-1.5 overflow-x-auto max-w-full">

@@ -1,6 +1,6 @@
 import { ArrowUpRight, GitCompare, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ProjectItem } from '../data/portfolio';
+import { formatCategoryLabel, ProjectItem } from '../data/portfolio';
 import { StatusIndicator } from './StatusIndicator';
 
 interface ProjectCompareDrawerProps {
@@ -77,7 +77,7 @@ export function ProjectCompareDrawer({
 
                   <div className="space-y-1">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-mono text-[var(--accent-ink)]">{p.category}</span>
+                      <span className="font-mono text-[var(--accent-ink)]">{formatCategoryLabel(p.category)}</span>
                       <span className="font-mono tabular-nums text-[var(--muted)]">{p.year}</span>
                     </div>
                     <h4 className="text-lg font-bold text-[var(--navy)]">{p.title}</h4>
@@ -111,7 +111,7 @@ export function ProjectCompareDrawer({
                       <ul className="space-y-0.5 text-[var(--navy)] opacity-90">
                         {p.deliverables.map((d) => (
                           <li key={d} className="flex gap-1.5">
-                            <span className="text-[var(--accent-ink)]">—</span>
+                            <span className="text-[var(--accent-ink)]">•</span>
                             <span>{d}</span>
                           </li>
                         ))}

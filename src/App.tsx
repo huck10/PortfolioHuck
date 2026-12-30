@@ -37,14 +37,14 @@ const VALID_PAGES: PageId[] = [
 ];
 
 const PAGE_TITLES: Record<PageId, string> = {
-  home: 'Karl Christian Balaton — Game & Web Developer',
-  projects: 'Projects — Karl Christian Balaton',
-  diorama: '3D Blockout Diorama — Karl Christian Balaton',
-  skills: 'Skills & Stack — Karl Christian Balaton',
-  about: 'About — Karl Christian Balaton',
-  awards: 'Awards & Timeline — Karl Christian Balaton',
-  resume: 'Resume — Karl Christian Balaton',
-  contact: 'Contact — Karl Christian Balaton',
+  home: 'Karl Christian Balaton, Game & Web Developer',
+  projects: 'Projects | Karl Christian Balaton',
+  diorama: '3D Blockout Diorama | Karl Christian Balaton',
+  skills: 'Skills & Stack | Karl Christian Balaton',
+  about: 'About | Karl Christian Balaton',
+  awards: 'Awards & Timeline | Karl Christian Balaton',
+  resume: 'Resume | Karl Christian Balaton',
+  contact: 'Contact | Karl Christian Balaton',
 };
 
 function parseHashState(hash: string): { page: PageId; unknownHash: string | null } {
@@ -364,11 +364,11 @@ function PortfolioShell() {
   // Sync document.title dynamically with current page or open project
   useEffect(() => {
     if (selectedProject) {
-      document.title = `${selectedProject.title} — Karl Christian Balaton`;
+      document.title = `${selectedProject.title} | Karl Christian Balaton`;
       return;
     }
     if (unknownRoute) {
-      document.title = 'Page Not Found — Karl Christian Balaton';
+      document.title = 'Page Not Found | Karl Christian Balaton';
       return;
     }
     document.title = PAGE_TITLES[activePage];

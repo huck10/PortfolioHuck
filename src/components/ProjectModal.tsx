@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ProjectItem, ProjectMediaItem } from '../data/portfolio';
+import { formatCategoryLabel, ProjectItem, ProjectMediaItem } from '../data/portfolio';
 import { MediaFrame } from './MediaFrame';
 import { InteractiveGameCover } from './InteractiveGameCover';
 import { StatusIndicator } from './StatusIndicator';
@@ -39,12 +39,68 @@ interface FlowNode {
   detail: string;
 }
 
+type VideoEmbedInfo =
+  | { type: 'youtube'; embedUrl: string; label: string; watchUrl: string }
+  | { type: 'facebook'; embedUrl: string; label: string; watchUrl: string }
+  | { type: 'video'; embedUrl: string; label: string; watchUrl: string };
+
+function getVideoEmbed(rawUrl: string): VideoEmbedInfo | null {
+  const url = rawUrl.trim();
+  if (!url) return null;
+
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+
+    if (host === 'youtu.be') {
+      const id = parsed.pathname.split('/').filter(Boolean)[0];
+      if (id) {
+        return {
+          type: 'youtube',
+          embedUrl: `https://www.youtube.com/embed/${encodeURIComponent(id)}?rel=0&modestbranding=1`,
+          label: 'YouTube',
+          watchUrl: `https://youtu.be/${encodeURIComponent(id)}`,
+        };
+      }
+    }
+
+    if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+      const vParam = parsed.searchParams.get('v');
+      const pathParts = parsed.pathname.split('/').filter(Boolean);
+      const id =
+        vParam || (pathParts[0] === 'embed' || pathParts[0] === 'shorts' ? pathParts[1] : null);
+      if (id) {
+        return {
+          type: 'youtube',
+          embedUrl: `https://www.youtube.com/embed/${encodeURIComponent(id)}?rel=0&modestbranding=1`,
+          label: 'YouTube',
+          watchUrl: `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`,
+        };
+      }
+    }
+
+    if (host === 'facebook.com' || host === 'm.facebook.com' || host === 'fb.watch') {
+      const cleanUrl = `https://www.facebook.com${parsed.pathname}`;
+      return {
+        type: 'facebook',
+        embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(cleanUrl)}&show_text=false&t=0`,
+        label: 'Facebook',
+        watchUrl: cleanUrl,
+      };
+    }
+  } catch {
+    // Non-URL / relative storage path falls through to HTML5 video
+  }
+
+  return { type: 'video', embedUrl: url, label: 'Video', watchUrl: url };
+}
+
 function getArchitectureFlow(project: ProjectItem): FlowNode[] {
   switch (project.id) {
     case 'my-signpal':
       return [
         { step: '01', label: 'Webcam Feed', detail: 'Live hand & pose capture' },
-        { step: '02', label: 'MediaPipe', detail: '21-point landmark tracking' },
+        { step: '02', label: 'MediaPipe', detail: '21 point hand tracking' },
         { step: '03', label: 'Unity C#', detail: 'Gesture recognition & feedback' },
         { step: '04', label: 'Progress Data', detail: 'Lessons, quizzes & scores' },
       ];
@@ -149,7 +205,7 @@ export function ProjectModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, lightboxIndex, onClose, onNavigate, hasMultiple]);
 
-  const galleryItems: ProjectMediaItem[] = project?.gallery?.length
+  const baseGallery: ProjectMediaItem[] = project?.gallery?.length
     ? project.gallery
     : project
     ? [
@@ -163,8 +219,35 @@ export function ProjectModal({
       ]
     : [];
 
+  const videoEmbed = project?.videoUrl ? getVideoEmbed(project.videoUrl) : null;
+  const hasPreviewSlide = baseGallery.some((item) => item.kind === 'preview');
+  const galleryItems: ProjectMediaItem[] =
+    project && videoEmbed && !hasPreviewSlide
+      ? [
+          baseGallery[0],
+          {
+            id: '__trailer__',
+            src: project.image,
+            alt: `${project.title} game trailer`,
+            caption: 'Game Trailer',
+            kind: 'preview',
+          },
+          ...baseGallery.slice(1),
+        ]
+      : baseGallery;
+
+  const trailerSlideIndex = videoEmbed ? galleryItems.findIndex((item) => item.kind === 'preview') : -1;
+  const lightboxItems = galleryItems.filter((item) => item.id !== '__trailer__');
+
   const activeMedia = galleryItems[activeMediaIndex] ?? galleryItems[0];
   const isPreviewSlide = activeMedia?.kind === 'preview';
+  const isActiveVideo = Boolean(isPreviewSlide && videoEmbed);
+
+  const openCurrentInLightbox = () => {
+    if (!activeMedia || activeMedia.id === '__trailer__') return;
+    const idx = lightboxItems.findIndex((item) => item.id === activeMedia.id);
+    setLightboxIndex(idx >= 0 ? idx : 0);
+  };
 
   const handleInternalHashLink = (url: string) => {
     onClose();
@@ -208,7 +291,7 @@ export function ProjectModal({
             <div className="sticky top-0 z-10 flex items-center justify-between gap-4 px-5 sm:px-7 py-3.5 bg-[var(--paper)]/95 backdrop-blur-md border-b border-[var(--line)]">
               <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)] min-w-0">
                 <span className="font-mono text-[var(--accent-ink)] font-medium whitespace-nowrap">
-                  {project.category}
+                  {formatCategoryLabel(project.category)}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="font-mono tabular-nums whitespace-nowrap">{project.year}</span>
@@ -291,7 +374,9 @@ export function ProjectModal({
                   <div className="rounded-[18px] overflow-hidden border border-[var(--line)] bg-[#141418]">
                     <div
                       className={`relative w-full overflow-hidden ${
-                        activeMedia.kind === 'cover'
+                        isActiveVideo
+                          ? 'aspect-[16/9] bg-black'
+                          : activeMedia.kind === 'cover'
                           ? 'h-[260px] sm:h-[380px] lg:h-[430px]'
                           : activeMedia.kind === 'screenshot'
                           ? 'aspect-[16/9]'
@@ -309,15 +394,35 @@ export function ProjectModal({
                           transition={{ duration: 0.16 }}
                           className="absolute inset-0"
                         >
-                          {isPreviewSlide && project.videoUrl ? (
-                            <video
-                              src={project.videoUrl}
-                              poster={project.image || undefined}
-                              controls
-                              playsInline
-                              preload="metadata"
-                              className="w-full h-full object-contain bg-black"
-                            />
+                          {isActiveVideo && videoEmbed ? (
+                            videoEmbed.type === 'youtube' ? (
+                              <iframe
+                                src={videoEmbed.embedUrl}
+                                title={`${project.title} game trailer`}
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                referrerPolicy="strict-origin-when-cross-origin"
+                                allowFullScreen
+                                className="w-full h-full border-0 bg-black"
+                              />
+                            ) : videoEmbed.type === 'facebook' ? (
+                              <iframe
+                                src={videoEmbed.embedUrl}
+                                title={`${project.title} game trailer`}
+                                allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                                referrerPolicy="strict-origin-when-cross-origin"
+                                allowFullScreen
+                                className="w-full h-full border-0 bg-black"
+                              />
+                            ) : (
+                              <video
+                                src={videoEmbed.embedUrl}
+                                poster={project.image || undefined}
+                                controls
+                                playsInline
+                                preload="metadata"
+                                className="w-full h-full object-contain bg-black"
+                              />
+                            )
                           ) : activeMedia.kind === 'cover' ? (
                             <InteractiveGameCover
                               projectId={project.id}
@@ -357,10 +462,10 @@ export function ProjectModal({
                           )}
                         </motion.div>
                       </AnimatePresence>
-                    {!(isPreviewSlide && project.videoUrl) && (
+                    {!isActiveVideo && (
                       <button
                         type="button"
-                        onClick={() => setLightboxIndex(activeMediaIndex)}
+                        onClick={openCurrentInLightbox}
                         aria-label="Open fullscreen image zoom"
                         title="Fullscreen zoom"
                         className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-black/68 hover:bg-[var(--accent)] text-white text-[11px] font-medium border border-white/20 transition-colors cursor-pointer"
@@ -372,42 +477,66 @@ export function ProjectModal({
 
                     </div>
 
-                    {!(isPreviewSlide && project.videoUrl) && (
-                      <div className="px-4 py-2.5 bg-[var(--cream)] border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-3">
-                        <p className="text-xs font-medium text-[var(--navy)] truncate">
-                          {activeMedia.caption}
-                        </p>
-                        <div className="flex items-center gap-2">
-                          {isPreviewSlide && (
+                    <div className="px-4 py-2.5 bg-[var(--cream)] border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-3">
+                      <p className="text-xs font-medium text-[var(--navy)] truncate">
+                        {isActiveVideo
+                          ? `${project.title} Trailer · Plays right here`
+                          : activeMedia.caption}
+                      </p>
+                      <div className="flex items-center gap-2">
+                        {isActiveVideo && videoEmbed ? (
+                          <a
+                            href={videoEmbed.watchUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="min-h-[30px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--white)] border border-[var(--line)] text-xs font-medium text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--navy)] transition-colors"
+                          >
+                            <span>Open on {videoEmbed.label}</span>
+                            <ArrowUpRight className="w-3 h-3" />
+                          </a>
+                        ) : (
+                          <>
+                            {trailerSlideIndex >= 0 && (
+                              <button
+                                type="button"
+                                onClick={() => setActiveMediaIndex(trailerSlideIndex)}
+                                className="min-h-[30px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--accent)] text-white text-xs font-semibold hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
+                              >
+                                <Play className="w-3 h-3 fill-current" />
+                                <span>Watch Trailer</span>
+                              </button>
+                            )}
+                            {isPreviewSlide && (
+                              <button
+                                type="button"
+                                onClick={() => setPreviewPlaying((p) => !p)}
+                                className="min-h-[30px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--white)] border border-[var(--line)] text-xs font-medium text-[var(--navy)] hover:border-[var(--line-strong)] cursor-pointer"
+                              >
+                                {previewPlaying ? (
+                                  <>
+                                    <Pause className="w-3 h-3 text-[var(--accent-ink)]" />
+                                    <span>Pause</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Play className="w-3 h-3 text-[var(--accent-ink)]" />
+                                    <span>Play</span>
+                                  </>
+                                )}
+                              </button>
+                            )}
                             <button
                               type="button"
-                              onClick={() => setPreviewPlaying((p) => !p)}
+                              onClick={openCurrentInLightbox}
                               className="min-h-[30px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--white)] border border-[var(--line)] text-xs font-medium text-[var(--navy)] hover:border-[var(--line-strong)] cursor-pointer"
                             >
-                              {previewPlaying ? (
-                                <>
-                                  <Pause className="w-3 h-3 text-[var(--accent-ink)]" />
-                                  <span>Pause</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Play className="w-3 h-3 text-[var(--accent-ink)]" />
-                                  <span>Play</span>
-                                </>
-                              )}
+                              <Maximize2 className="w-3 h-3 text-[var(--accent-ink)]" />
+                              <span>Fullscreen</span>
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setLightboxIndex(activeMediaIndex)}
-                            className="min-h-[30px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--white)] border border-[var(--line)] text-xs font-medium text-[var(--navy)] hover:border-[var(--line-strong)] cursor-pointer"
-                          >
-                            <Maximize2 className="w-3 h-3 text-[var(--accent-ink)]" />
-                            <span>Fullscreen</span>
-                          </button>
-                        </div>
+                          </>
+                        )}
                       </div>
-                    )}
+                    </div>
                   </div>
 
                   {galleryItems.length > 1 && (
@@ -465,7 +594,7 @@ export function ProjectModal({
                                 : 'bg-[var(--cream)] border-[var(--line)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--navy)]'
                             }`}
                           >
-                            <div className="w-11 h-8 rounded-[8px] overflow-hidden bg-[#141418] shrink-0 pointer-events-none">
+                            <div className="relative w-11 h-8 rounded-[8px] overflow-hidden bg-[#141418] shrink-0 pointer-events-none">
                               <MediaFrame
                                 src={media.src}
                                 alt={media.alt}
@@ -474,6 +603,14 @@ export function ProjectModal({
                                 surface={media.src.includes('Q__2__154402b1') ? 'light' : 'dark'}
                                 className="w-full h-full"
                               />
+                              {media.id === '__trailer__' && (
+                                <span
+                                  aria-hidden="true"
+                                  className="absolute inset-0 grid place-items-center bg-black/48 text-white"
+                                >
+                                  <Play className="w-3.5 h-3.5 fill-current" />
+                                </span>
+                              )}
                             </div>
                             <span className="inline-flex items-center gap-1 text-[11px] font-mono pointer-events-none">
                               {media.kind === 'preview' ? (
@@ -589,7 +726,7 @@ export function ProjectModal({
                           key={idx}
                           className="flex items-start gap-2.5 text-sm leading-[1.6] text-[var(--navy)]"
                         >
-                          <span className="font-mono text-xs text-[var(--accent-ink)] mt-0.5">—</span>
+                          <span className="font-mono text-xs text-[var(--accent-ink)] mt-0.5">•</span>
                           <span>{item}</span>
                         </li>
                       ))}
@@ -606,7 +743,7 @@ export function ProjectModal({
                           key={idx}
                           className="flex items-start gap-2.5 text-sm leading-[1.6] text-[var(--muted)]"
                         >
-                          <span className="font-mono text-xs text-[var(--accent-ink)] mt-0.5">—</span>
+                          <span className="font-mono text-xs text-[var(--accent-ink)] mt-0.5">•</span>
                           <span>{item}</span>
                         </li>
                       ))}
@@ -658,7 +795,7 @@ export function ProjectModal({
                             key={idx}
                             className="flex items-start gap-2.5 text-sm leading-[1.6] text-[var(--navy)]"
                           >
-                            <span className="font-mono text-xs text-[var(--accent-ink)] mt-0.5">—</span>
+                            <span className="font-mono text-xs text-[var(--accent-ink)] mt-0.5">•</span>
                             <span>{point}</span>
                           </li>
                         ))}
@@ -788,7 +925,7 @@ export function ProjectModal({
             </div>
           </motion.div>
           <ImageLightbox
-            items={galleryItems}
+            items={lightboxItems}
             index={lightboxIndex}
             onClose={() => setLightboxIndex(null)}
             onChangeIndex={setLightboxIndex}

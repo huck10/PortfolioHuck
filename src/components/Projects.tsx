@@ -7,6 +7,7 @@ import {
   CalendarClock,
   ChevronDown,
   GitCompare,
+  Globe,
   LayoutGrid,
   List,
   RefreshCw,
@@ -15,7 +16,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { usePortfolio } from '../context/PortfolioContext';
-import { ProjectCategory, ProjectItem, ProjectSortOption } from '../data/portfolio';
+import { formatCategoryLabel, ProjectCategory, ProjectItem, ProjectSortOption } from '../data/portfolio';
 import { HoverGalleryPreview } from './HoverGalleryPreview';
 import { InteractiveGameCover } from './InteractiveGameCover';
 import { MagneticButton } from './MagneticButton';
@@ -27,6 +28,7 @@ import { TiltFrame3D } from './TiltFrame3D';
 const CATEGORIES: ProjectCategory[] = [
   'All Projects',
   'Game Development',
+  'Online Multiplayer Games',
   'Web Development',
   'Other Projects',
   'Self-Commissioned Web Games',
@@ -36,7 +38,7 @@ const SORT_OPTIONS: { value: ProjectSortOption; label: string }[] = [
   { value: 'featured', label: 'Sort: Featured' },
   { value: 'newest', label: 'Sort: Newest' },
   { value: 'oldest', label: 'Sort: Oldest' },
-  { value: 'title', label: 'Sort: Title (A–Z)' },
+  { value: 'title', label: 'Sort: Title (A to Z)' },
 ];
 
 interface ProjectsProps {
@@ -150,8 +152,8 @@ export function Projects({
         if (a.featured !== b.featured) return a.featured ? -1 : 1;
         return projects.indexOf(a) - projects.indexOf(b);
       }
-      if (sortBy === 'newest') return Number(b.year) - Number(a.year);
-      if (sortBy === 'oldest') return Number(a.year) - Number(b.year);
+      if (sortBy === 'newest') return (Number(b.year) || 0) - (Number(a.year) || 0);
+      if (sortBy === 'oldest') return (Number(a.year) || 0) - (Number(b.year) || 0);
       return a.title.localeCompare(b.title);
     });
   }, [projects, activeCategory, normalizedQuery, sortBy, bookmarks]);
@@ -164,12 +166,22 @@ export function Projects({
     sortBy === 'featured' &&
     filteredProjects.some((p) => p.featured) &&
     filteredProjects.some((p) => !p.featured);
+  const onlineMultiplayerProjects = useMemo(
+    () => (useCuratedSplit ? filteredProjects.filter((p) => p.category === 'Online Multiplayer Games') : []),
+    [useCuratedSplit, filteredProjects]
+  );
   const showcaseProjects = useMemo(
-    () => (useCuratedSplit ? filteredProjects.filter((p) => p.featured) : filteredProjects),
+    () =>
+      useCuratedSplit
+        ? filteredProjects.filter((p) => p.featured && p.category !== 'Online Multiplayer Games')
+        : filteredProjects,
     [useCuratedSplit, filteredProjects]
   );
   const archiveProjects = useMemo(
-    () => (useCuratedSplit ? filteredProjects.filter((p) => !p.featured) : []),
+    () =>
+      useCuratedSplit
+        ? filteredProjects.filter((p) => !p.featured && p.category !== 'Online Multiplayer Games')
+        : [],
     [useCuratedSplit, filteredProjects]
   );
   const featuredProject = showcaseProjects[0] ?? null;
@@ -184,7 +196,7 @@ export function Projects({
   );
   const timelineGroups = useMemo(() => {
     const map = new Map<string, ProjectItem[]>();
-    const sorted = [...filteredProjects].sort((a, b) => Number(b.year) - Number(a.year));
+    const sorted = [...filteredProjects].sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
     for (const p of sorted) {
       const list = map.get(p.year) ?? [];
       list.push(p);
@@ -217,8 +229,8 @@ export function Projects({
               Projects
             </h2>
             <p className="text-[14.5px] sm:text-[15px] text-[var(--muted)] leading-[1.6]">
-              Strongest builds up front—with earlier games and experiments tucked into the archive
-              below. Click any project to inspect screenshots, roles, and technical notes.
+              My main builds are up front, with earlier games and side projects tucked in the archive
+              below. Click any project to see screenshots, what I did, and how it was built.
             </p>
           </div>
 
@@ -312,7 +324,7 @@ export function Projects({
                   )}
                   <span className="relative z-10 inline-flex items-center gap-1">
                     {category === 'Saved' && <Bookmark className="w-3 h-3" />}
-                    <span>{category}</span>
+                    <span>{formatCategoryLabel(category)}</span>
                   </span>
                   <span
                     className={`relative z-10 ml-1.5 font-mono tabular-nums text-[11px] ${
@@ -358,7 +370,9 @@ export function Projects({
             <div className="flex items-center justify-between sm:justify-end gap-3">
               <p className="font-mono text-xs text-[var(--muted)] tabular-nums">
                 {useCuratedSplit && !showArchive
-                  ? `${showcaseProjects.length} featured · ${archiveProjects.length} archived`
+                  ? `${showcaseProjects.length} featured${
+                      onlineMultiplayerProjects.length > 0 ? ` · ${onlineMultiplayerProjects.length} online` : ''
+                    } · ${archiveProjects.length} archived`
                   : `${filteredProjects.length} / ${projects.length} shown`}
               </p>
 
@@ -491,7 +505,7 @@ export function Projects({
                           </button>
                           <div className="flex-1 min-w-0 space-y-1">
                             <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-                              <span className="text-[var(--accent-ink)]">{project.category}</span>
+                              <span className="text-[var(--accent-ink)]">{formatCategoryLabel(project.category)}</span>
                               <span aria-hidden="true">·</span>
                               <StatusIndicator status={project.status} />
                             </div>
@@ -582,7 +596,7 @@ export function Projects({
                     </div>
                     <div className="md:col-span-3 hidden md:block">
                       <p className="font-mono text-[11px] text-[var(--accent-ink)] truncate">
-                        {project.category}
+                        {formatCategoryLabel(project.category)}
                       </p>
                       <p className="font-mono text-[11px] text-[var(--muted)] truncate">
                         {project.technologies.slice(0, 3).join(' · ')}
@@ -644,7 +658,7 @@ export function Projects({
                   <div className="lg:col-span-5 space-y-4">
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--muted)]">
                       <span className="font-mono text-[var(--accent-ink)] font-medium">
-                        {featuredProject.category}
+                        {formatCategoryLabel(featuredProject.category)}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className="font-mono tabular-nums">{featuredProject.year}</span>
@@ -806,7 +820,7 @@ export function Projects({
                       <div className="flex flex-col flex-1 gap-2">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <span className="font-mono text-[var(--accent-ink)] text-[11px]">
-                            {project.category}
+                            {formatCategoryLabel(project.category)}
                           </span>
                           <span className="font-mono tabular-nums text-[var(--muted)] text-[11px]">
                             {project.year}
@@ -886,6 +900,176 @@ export function Projects({
                     );
                   })}
                 </div>
+              )}
+
+              {/* Dedicated Online Multiplayer Games Stage */}
+              {useCuratedSplit && onlineMultiplayerProjects.length > 0 && (
+                <section
+                  aria-labelledby="online-multiplayer-stage-heading"
+                  className="bento-card p-5 sm:p-6 space-y-5 bg-[var(--paper)] border-[var(--line-strong)]"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[var(--line)]">
+                    <div className="space-y-1.5 max-w-2xl">
+                      <p className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[var(--accent-ink)]">
+                        <Globe className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Online Multiplayer</span>
+                      </p>
+                      <h3
+                        id="online-multiplayer-stage-heading"
+                        className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[var(--navy)]"
+                      >
+                        Online Multiplayer Games
+                      </h3>
+                      <p className="text-xs sm:text-[13.5px] text-[var(--muted)] leading-[1.55]">
+                        Games built for playing online with others, shown in their own stage.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveCategory('Online Multiplayer Games')}
+                      className="self-start sm:self-auto min-h-[34px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--cream)] border border-[var(--line)] text-xs font-medium text-[var(--navy)] hover:border-[var(--line-strong)] hover:text-[var(--accent-ink)] transition-colors cursor-pointer shrink-0"
+                    >
+                      <span>View Stage ({onlineMultiplayerProjects.length})</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {onlineMultiplayerProjects.map((project: ProjectItem) => (
+                      <article
+                        key={project.id}
+                        className={`rounded-[16px] border border-[var(--line)] bg-[var(--cream)] p-4 flex flex-col gap-4 transition-colors hover:border-[var(--line-strong)] ${
+                          onlineMultiplayerProjects.length === 1
+                            ? 'lg:col-span-2 lg:grid lg:grid-cols-12 lg:items-center lg:gap-6'
+                            : ''
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => onOpenProject(project.id, visibleIds)}
+                          aria-label={`Open ${project.title}`}
+                          className={`w-full rounded-[12px] overflow-hidden border border-[var(--line)] bg-[var(--tint)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                            onlineMultiplayerProjects.length === 1 ? 'lg:col-span-6' : ''
+                          }`}
+                        >
+                          <div className="relative w-full aspect-[16/9] overflow-hidden">
+                            <InteractiveGameCover
+                              projectId={project.id}
+                              src={project.image}
+                              alt={project.imageAlt}
+                              fallbackTitle={project.title}
+                              variant="card"
+                            />
+                          </div>
+                        </button>
+
+                        <div
+                          className={`flex flex-col gap-3 min-w-0 ${
+                            onlineMultiplayerProjects.length === 1 ? 'lg:col-span-6' : 'flex-1'
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <StatusIndicator status={project.status} />
+                            <span className="font-mono text-[11px] text-[var(--muted)] tabular-nums">
+                              {project.year}
+                            </span>
+                          </div>
+
+                          <div className="space-y-1">
+                            <h4 className="text-lg sm:text-xl font-bold tracking-[-0.02em] text-[var(--navy)]">
+                              <button
+                                type="button"
+                                onClick={() => onOpenProject(project.id, visibleIds)}
+                                className="text-left hover:text-[var(--accent-ink)] transition-colors cursor-pointer"
+                              >
+                                {project.title}
+                              </button>
+                            </h4>
+                            <p className="text-xs sm:text-[13px] text-[var(--accent-ink)] font-medium">
+                              {project.subtitle}
+                            </p>
+                          </div>
+
+                          <p className="text-[13px] sm:text-sm leading-[1.6] text-[var(--muted)]">
+                            {project.summary}
+                          </p>
+
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-mono text-[var(--muted)]">
+                            {project.technologies.map((tech, idx) => (
+                              <span key={tech} className="inline-flex items-center gap-2">
+                                <span>{tech}</span>
+                                {idx < project.technologies.length - 1 && (
+                                  <span aria-hidden="true" className="opacity-45">
+                                    ·
+                                  </span>
+                                )}
+                              </span>
+                            ))}
+                          </div>
+
+                          <div className="pt-2 border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-2.5 mt-auto">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => onOpenProject(project.id, visibleIds)}
+                                className="tactile-press min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[var(--accent)] text-white text-xs font-semibold hover:opacity-92 transition-opacity cursor-pointer"
+                              >
+                                <span>Open Details</span>
+                                <ArrowUpRight className="w-3.5 h-3.5" />
+                              </button>
+                              {project.links.liveUrl && (
+                                <a
+                                  href={project.links.liveUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="tactile-press min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[var(--white)] border border-[var(--line)] text-xs font-semibold text-[var(--navy)] hover:border-[var(--line-strong)] hover:text-[var(--accent-ink)] transition-colors"
+                                >
+                                  <span>{project.links.liveLabel}</span>
+                                  <ArrowUpRight className="w-3.5 h-3.5" />
+                                </a>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-1 shrink-0">
+                              {onToggleBookmark && (
+                                <button
+                                  type="button"
+                                  onClick={() => onToggleBookmark(project.id)}
+                                  aria-pressed={bookmarks.includes(project.id)}
+                                  title={bookmarks.includes(project.id) ? 'Saved' : 'Save to shortlist'}
+                                  className={`w-8 h-8 rounded-full border grid place-items-center cursor-pointer transition-colors ${
+                                    bookmarks.includes(project.id)
+                                      ? 'bg-[var(--accent)]/15 border-[var(--accent)] text-[var(--accent-ink)]'
+                                      : 'bg-[var(--white)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--navy)]'
+                                  }`}
+                                >
+                                  <Bookmark
+                                    className={`w-3.5 h-3.5 ${bookmarks.includes(project.id) ? 'fill-current' : ''}`}
+                                  />
+                                </button>
+                              )}
+                              {onToggleCompare && (
+                                <button
+                                  type="button"
+                                  onClick={() => onToggleCompare(project.id)}
+                                  aria-pressed={compareIds.includes(project.id)}
+                                  title={compareIds.includes(project.id) ? 'Pinned for compare' : 'Pin to compare'}
+                                  className={`w-8 h-8 rounded-full border grid place-items-center cursor-pointer transition-colors ${
+                                    compareIds.includes(project.id)
+                                      ? 'bg-[var(--navy)] border-[var(--navy)] text-[var(--cream)]'
+                                      : 'bg-[var(--white)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--navy)]'
+                                  }`}
+                                >
+                                  <GitCompare className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </section>
               )}
 
               {/* Collapsible Archive Section for Smaller / Earlier Projects */}
@@ -969,7 +1153,7 @@ export function Projects({
                             <div className="flex flex-col flex-1 gap-2">
                               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                                 <span className="font-mono text-[var(--accent-ink)] text-[11px]">
-                                  {project.category}
+                                  {formatCategoryLabel(project.category)}
                                 </span>
                                 <span className="font-mono tabular-nums text-[var(--muted)] text-[11px]">
                                   {project.year}

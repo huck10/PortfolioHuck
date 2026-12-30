@@ -237,7 +237,7 @@ export function Achievements() {
                                 className="flex items-start gap-2.5 text-sm leading-[1.6] text-[var(--navy)]"
                               >
                                 <span className="font-mono text-xs text-[var(--accent-ink)] mt-1">
-                                  —
+                                  •
                                 </span>
                                 <span>{detail}</span>
                               </li>

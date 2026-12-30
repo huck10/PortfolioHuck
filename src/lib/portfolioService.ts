@@ -40,6 +40,7 @@ interface DbProjectRow {
   description: string;
   category:
     | 'Game Development'
+    | 'Online Multiplayer Games'
     | 'Self-Commissioned Web Games'
     | 'Web Development'
     | 'Other Projects';
@@ -348,7 +349,7 @@ function mapCredentials(
 
   const mappedExperience: CredentialItem[] = experience.map((e) => ({
     id: `exp-${e.id}`,
-    year: e.end_date ? `${e.start_date} — ${e.end_date}` : `${e.start_date} — Present`,
+    year: e.end_date ? `${e.start_date} to ${e.end_date}` : `${e.start_date} to Present`,
     sortOrder: Number(e.sort_order) || 0,
     type: 'Experience',
     title: e.position,
@@ -363,7 +364,7 @@ function mapCredentials(
 
   const mappedEducation: CredentialItem[] = education.map((ed) => ({
     id: `edu-${ed.id}`,
-    year: ed.end_date ? `${ed.start_date} — ${ed.end_date}` : ed.start_date,
+    year: ed.end_date ? `${ed.start_date} to ${ed.end_date}` : ed.start_date,
     sortOrder: Number(ed.sort_order) || 0,
     type: 'Education & Certificates',
     title: ed.major ? `${ed.degree} (${ed.major})` : ed.degree,

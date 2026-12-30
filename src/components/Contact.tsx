@@ -87,7 +87,7 @@ export function Contact({ bookmarks = [], onToast }: ContactProps) {
 
   const handleAttachShortlist = () => {
     if (savedProjects.length === 0) return;
-    const listText = savedProjects.map((p) => `- ${p.title} (${p.year}, ${p.category})`).join('\n');
+    const listText = savedProjects.map((p) => `• ${p.title} (${p.year}, ${p.category === 'Self-Commissioned Web Games' ? 'Client Web Games' : p.category})`).join('\n');
     const block = `\n\nProjects I liked from your portfolio:\n${listText}`;
     setMessage((prev) => (prev.includes('Projects I liked') ? prev : `${prev.trim()}${block}`.trim()));
     if (!subject.trim()) {
@@ -97,10 +97,10 @@ export function Contact({ bookmarks = [], onToast }: ContactProps) {
   };
 
   const buildGmailComposeUrl = () => {
-    const safeSubject = subject.trim() || `Inquiry — ${inquiryType}`;
+    const safeSubject = subject.trim() || `Inquiry: ${inquiryType}`;
     const bodyLines = [
       name.trim() ? `Name: ${name.trim()}` : '',
-      email.trim() ? `Reply-to: ${email.trim()}` : '',
+      email.trim() ? `Reply to: ${email.trim()}` : '',
       `Topic: ${inquiryType} · ${timeline}`,
       '',
       message.trim(),
@@ -118,7 +118,7 @@ export function Contact({ bookmarks = [], onToast }: ContactProps) {
   const handleCopyDraft = async () => {
     const draft = [
       `To: ${profile.email}`,
-      `Subject: ${subject.trim() || `Inquiry — ${inquiryType}`}`,
+      `Subject: ${subject.trim() || `Inquiry: ${inquiryType}`}`,
       `Topic: ${inquiryType} · ${timeline}`,
       name.trim() ? `From: ${name.trim()}${email.trim() ? ` <${email.trim()}>` : ''}` : '',
       '',
@@ -128,9 +128,9 @@ export function Contact({ bookmarks = [], onToast }: ContactProps) {
       .join('\n');
     try {
       await navigator.clipboard.writeText(draft);
-      onToast?.('Copied inquiry draft to clipboard');
+      onToast?.('Copied your message draft');
     } catch {
-      onToast?.('Could not copy automatically — please select and copy your message');
+      onToast?.('Could not copy automatically. Please select and copy your message.');
     }
   };
 
@@ -204,7 +204,7 @@ export function Contact({ bookmarks = [], onToast }: ContactProps) {
             Get in touch.
           </h2>
           <p className="text-[14.5px] sm:text-[15px] text-[var(--muted)] leading-[1.6]">
-            {profile.availability}. Send a structured brief below or reach out directly by email.
+            {profile.availability}. Send me a quick message below or email me directly.
           </p>
         </div>
 

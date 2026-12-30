@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Terminal, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { usePortfolio } from '../context/PortfolioContext';
+import { formatCategoryLabel } from '../data/portfolio';
 import { uiAudio } from '../lib/uiAudio';
 import type { PageId } from './ProfileRail';
 
@@ -23,7 +24,7 @@ interface LogLine {
 }
 
 const WELCOME_LINES: LogLine[] = [
-  { id: 1, kind: 'accent', text: 'huck10-dev-shell v1.0 · Naga City, PH' },
+  { id: 1, kind: 'accent', text: 'huck10 dev shell v1.0 · Naga City, PH' },
   { id: 2, kind: 'output', text: 'Type "help" to list available commands, or "exit" to close.' },
 ];
 
@@ -103,16 +104,16 @@ export function DevTerminal({
     if (cmd === 'help') {
       append([
         { kind: 'accent', text: 'Available commands:' },
-        { kind: 'output', text: '  whoami              — About Karl Christian Balaton' },
-        { kind: 'output', text: '  projects            — List all projects & IDs' },
-        { kind: 'output', text: '  open <project>      — Open a project modal (e.g. "open trapiko")' },
-        { kind: 'output', text: '  saved               — Show your bookmarked projects' },
-        { kind: 'output', text: '  skills              — Jump to Skills & Tools' },
-        { kind: 'output', text: '  awards | resume | contact | home | diorama — Navigate pages' },
-        { kind: 'output', text: '  theme               — Toggle dark / light mode' },
-        { kind: 'output', text: '  sfx                 — Toggle subtle UI sound effects' },
-        { kind: 'output', text: '  secret | konami     — Unlock developer trivia' },
-        { kind: 'output', text: '  clear | exit        — Clear screen or close terminal' },
+        { kind: 'output', text: '  whoami              : About Karl Christian Balaton' },
+        { kind: 'output', text: '  projects            : List all projects & IDs' },
+        { kind: 'output', text: '  open <project>      : Open a project modal (e.g. "open trapiko")' },
+        { kind: 'output', text: '  saved               : Show your bookmarked projects' },
+        { kind: 'output', text: '  skills              : Jump to Skills & Tools' },
+        { kind: 'output', text: '  awards | resume | contact | home | diorama : Navigate pages' },
+        { kind: 'output', text: '  theme               : Toggle dark / light mode' },
+        { kind: 'output', text: '  sfx                 : Toggle subtle UI sound effects' },
+        { kind: 'output', text: '  secret | konami     : Unlock developer trivia' },
+        { kind: 'output', text: '  clear | exit        : Clear screen or close terminal' },
       ]);
       return;
     }
@@ -128,7 +129,7 @@ export function DevTerminal({
     if (cmd === 'projects') {
       const list = data.projects.map((p) => ({
         kind: 'output' as const,
-        text: `  [${p.year}] ${p.id.padEnd(18, ' ')} — ${p.title} (${p.category})`,
+        text: `  [${p.year}] ${p.id.padEnd(18, ' ')} : ${p.title} (${formatCategoryLabel(p.category)})`,
       }));
       append([
         { kind: 'accent', text: `${data.projects.length} projects found:` },
@@ -193,9 +194,9 @@ export function DevTerminal({
     if (cmd === 'secret' || cmd === 'konami' || cmd === 'iddqd') {
       uiAudio.playSecret();
       append([
-        { kind: 'accent', text: '★ SECRET UNLOCKED — Naga Dev Trivia ★' },
+        { kind: 'accent', text: '★ SECRET UNLOCKED: Naga Dev Trivia ★' },
         { kind: 'output', text: '  • D.A.L.D.A.L was modeled directly from real Barlin Street landmarks in Naga City.' },
-        { kind: 'output', text: '  • My SignPal uses real-time hand landmarks to recognize Filipino Sign Language.' },
+        { kind: 'output', text: '  • My SignPal uses live hand tracking to recognize Filipino Sign Language.' },
         { kind: 'output', text: '  • Shortcut tip: press J / K anywhere to hop across pages, or Cmd/Ctrl+K for search.' },
       ]);
       return;

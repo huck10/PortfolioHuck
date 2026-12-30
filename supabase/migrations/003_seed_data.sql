@@ -1,6 +1,6 @@
 -- ============================================================================
 -- 003_seed_data.sql
--- Migrates existing resume & placeholder portfolio data into Supabase
+-- Migrates Karl's portfolio data into Supabase
 -- Safe to re-run (idempotent upserts).
 -- ============================================================================
 
@@ -36,40 +36,40 @@ VALUES (
   'Karl Balaton',
   'Game Developer & Web Programmer',
   'Games in Unity. Websites built to ship.',
-  'I am a BS Entertainment and Multimedia Computing student in Naga City who programs 2D, 3D, and local multiplayer games in Unity (C#, C++) and builds responsive web apps. Most of my projects start with gameplay mechanics, level blockouts in Maya, and playtesting.',
-  E'Currently pursuing a Bachelor of Science in Entertainment and Multimedia Computing (Major in Game Development) at Bicol State College of Applied Sciences and Technology, I specialize in turning early prototypes into playable multi-input games—ranging from local couch co-op in Unity to computer-vision sign language recognition with MediaPipe.\n\nAcross individual and team projects, I take ownership of gameplay programming, level design, game design documents (GDDs), 3D modelling in Autodesk Maya, and playtesting loops—paired with modern frontend skills in JavaScript, TypeScript, and React.',
-  'I approach game programming and web architecture with the same core discipline: responsive player feel, clear interface hierarchy, and dependable systems under the hood.',
+  'I am a BS Entertainment and Multimedia Computing student from Naga City. I make 2D, 3D, and local multiplayer games in Unity using C# and C++, and I also build clean websites. Most of my projects start with fun gameplay ideas, level blockouts in Maya, and lots of playtesting.',
+  E'I am studying Entertainment and Multimedia Computing, majoring in Game Development, at Bicol State College of Applied Sciences and Technology. I enjoy turning rough prototypes into playable games that feel good to control, from couch co op games in Unity to a sign language app that tracks hands with MediaPipe.\n\nOn solo and team projects, I usually handle gameplay coding, level design, game design docs, 3D modeling in Autodesk Maya, and playtesting. On the web side, I work with JavaScript, TypeScript, and React.',
+  'Whether I am coding a game or building a website, I care about the same things: smooth controls, clear menus, and code that just works.',
   'karlbalaton10@gmail.com',
   '+63 938 285 7358',
   'Naga City, Camarines Sur',
   'Open to internships and junior roles in game or web development',
   '/assets/aistudio/Karl-Balaton_CV_Resume_6dac0108.pdf',
   '/assets/aistudio/MAGAZINE_Z-91_1_838b02c5.jpg',
-  'Monochrome portrait of Karl Christian Balaton',
+  'Black and white photo of Karl Christian Balaton',
   'Karl Christian Balaton',
   '/assets/aistudio/image_8db29528.png',
-  '3D recreation of Barlin Street plaza monument in Naga City at sunset from D.A.L.D.A.L',
-  'D.A.L.D.A.L — Barlin Street',
-  '3D prop-hunt environment recreation',
+  '3D model of Barlin Street plaza monument in Naga City at sunset from D.A.L.D.A.L',
+  'D.A.L.D.A.L: Barlin Street',
+  '3D prop hunt street scene',
   '[
-    {"label": "Core Craft", "value": "Gameplay & UI/UX Engineering"},
+    {"label": "Core Craft", "value": "Gameplay & UI/UX Building"},
     {"label": "Engine & Languages", "value": "Unity · C# · C++ · Python · SQL"},
     {"label": "Recognition", "value": "Young Creatives Challenge S3 Semifinalist"},
-    {"label": "Current Degree", "value": "BS EMC — Game Development (2023–2027)"}
+    {"label": "Current Degree", "value": "BS EMC, Game Development (2023 to 2027)"}
   ]'::jsonb,
   '{
     "degree": "B.S. in Entertainment & Multimedia Computing",
     "major": "Major in Game Development",
     "institution": "Bicol State College of Applied Sciences and Technology",
-    "period": "2023 — 2027 (Expected)",
+    "period": "2023 to 2027 (Expected)",
     "secondaryDegree": "General Academic Strand (GAS)",
     "secondaryInstitution": "Pili National High School, Camarines Sur",
-    "secondaryPeriod": "2021 — 2023"
+    "secondaryPeriod": "2021 to 2023"
   }'::jsonb,
   '{
-    "primary": "Gameplay Programming & Game Design",
-    "secondary": "UI/UX Implementation & Web Systems",
-    "interests": "Local multiplayer mechanics, gamepad ergonomics, MediaPipe hand tracking, and 3D modelling in Autodesk Maya."
+    "primary": "Gameplay Coding & Game Design",
+    "secondary": "UI/UX & Web Development",
+    "interests": "Local multiplayer games, comfortable controller support, MediaPipe hand tracking, and 3D modeling in Autodesk Maya."
   }'::jsonb
 )
 ON CONFLICT (singleton_key) DO UPDATE SET
@@ -101,7 +101,7 @@ ALTER TABLE public.projects
   DROP CONSTRAINT IF EXISTS projects_category_check;
 ALTER TABLE public.projects
   ADD CONSTRAINT projects_category_check
-  CHECK (category IN ('Game Development', 'Self-Commissioned Web Games', 'Web Development', 'Other Projects'));
+  CHECK (category IN ('Game Development', 'Online Multiplayer Games', 'Self-Commissioned Web Games', 'Web Development', 'Other Projects'));
 
 DELETE FROM public.projects WHERE slug IN ('tag-em', 'interactive-web-showcase');
 
@@ -115,38 +115,38 @@ VALUES
 (
   'Tabi Tabi Po!',
   'tabi-tabi-po',
-  'Couch co-op platformer puzzle game built in Unity',
-  'A local couch co-op platformer where players coordinate together to solve puzzles on their way out, crafted with pixel art and Filipino-inspired atmosphere.',
+  'Couch co op puzzle platformer made in Unity',
+  'A local couch co op platformer where two players work together to solve puzzles and find their way out. It uses pixel art and a spooky Filipino feel.',
   'Game Development',
   '/assets/itch/tabi-tabi-po-cover.png',
   '[
     {"id":"tabi-cover","src":"/assets/itch/tabi-tabi-po-cover.png","alt":"Tabi Tabi Po official cover poster","caption":"Official Itch.io Poster","kind":"cover"},
-    {"id":"tabi-shot-1","src":"/assets/itch/tabi-tabi-po-shot-1.png","alt":"Tabi Tabi Po gameplay screenshot 1","caption":"Co-Op Puzzle Gameplay","kind":"screenshot"},
-    {"id":"tabi-shot-2","src":"/assets/itch/tabi-tabi-po-shot-2.png","alt":"Tabi Tabi Po gameplay screenshot 2","caption":"Environment & Level Flow","kind":"screenshot"},
-    {"id":"tabi-shot-3","src":"/assets/itch/tabi-tabi-po-shot-3.png","alt":"Tabi Tabi Po gameplay screenshot 3","caption":"Shared-Screen Coordination","kind":"screenshot"}
+    {"id":"tabi-shot-1","src":"/assets/itch/tabi-tabi-po-shot-1.png","alt":"Tabi Tabi Po gameplay screenshot 1","caption":"Co Op Puzzle Gameplay","kind":"screenshot"},
+    {"id":"tabi-shot-2","src":"/assets/itch/tabi-tabi-po-shot-2.png","alt":"Tabi Tabi Po gameplay screenshot 2","caption":"Level Design & Atmosphere","kind":"screenshot"},
+    {"id":"tabi-shot-3","src":"/assets/itch/tabi-tabi-po-shot-3.png","alt":"Tabi Tabi Po gameplay screenshot 3","caption":"Shared Screen Teamwork","kind":"screenshot"}
   ]'::jsonb,
   NULL,
   ARRAY['Unity', 'C#', 'Local Multiplayer', '2D Pixel Art', 'WebGL'],
   ARRAY['co-op', 'puzzle', 'platformer', 'multiplayer', 'YCC', 'semifinalist', 'itch.io'],
   'Lead Game Programmer & Game Designer',
   ARRAY[
-    'Owned core gameplay programming and player state architecture in Unity and C#.',
-    'Authored the Game Design Document (GDD) and cooperative puzzle pacing.',
-    'Engineered multi-gamepad input routing and local multiplayer feedback.'
+    'Wrote the main gameplay code and player movement in Unity and C#.',
+    'Made the Game Design Document and planned how each puzzle grows harder.',
+    'Set up two controller support and clear local multiplayer feedback.'
   ],
   ARRAY[
-    'Guided the project to Semifinalist recognition in the Young Creatives Challenge Season 3.',
-    'Published playable browser build on Itch.io via Max Max Studio.',
-    'Refined puzzle flow and shared-screen ergonomics through live playtesting.'
+    'Helped the game become a Semifinalist in Young Creatives Challenge Season 3.',
+    'Put a playable browser version up on Itch.io under Max Max Studio.',
+    'Polished puzzles and camera framing after watching real people play.'
   ],
-  'Synchronize multi-player gamepad input handling, cooperative puzzle triggers, and shared-screen camera framing so two players share one cohesive experience cleanly.',
+  'Getting two controllers, shared puzzle switches, and one camera to work together smoothly so both players always have a fair view.',
   ARRAY[
-    'Modular co-op puzzle trigger and door/switch state system in Unity C#.',
-    'Multi-controller input bindings supporting local couch co-op sessions.',
-    'WebGL-ready 2D pixel-art pipeline tuned for browser playback.'
+    'Reusable co op switch, door, and puzzle trigger scripts in Unity C#.',
+    'Local multiplayer bindings that handle more than one gamepad easily.',
+    'Pixel art setup tuned to run nicely inside a web browser.'
   ],
-  ARRAY['Co-Op Gameplay Systems', 'Game Design Document', 'WebGL Build'],
-  '[{"label":"Recognition","value":"YCC S3 Semifinalist"},{"label":"Mode","value":"Local Couch Co-Op"},{"label":"Platform","value":"Play in Browser"}]'::jsonb,
+  ARRAY['Co Op Gameplay Systems', 'Game Design Document', 'WebGL Build'],
+  '[{"label":"Recognition","value":"YCC S3 Semifinalist"},{"label":"Mode","value":"Local Couch Co Op"},{"label":"Platform","value":"Play in Browser"}]'::jsonb,
   '4:3',
   '2025',
   'Semifinalist, Young Creatives Challenge S3 · Playable on Itch.io',
@@ -162,37 +162,37 @@ VALUES
 (
   'Tagapagbantay Shadow Swap',
   'tagapagbantay-shadow-swap',
-  'Filipino-themed 2D pixel-art platformer with multi-level design',
-  'A Filipino-themed 2D platformer where players defeat monsters, navigate hazards, swap shadows across multi-stage levels, and battle final bosses.',
+  'Filipino themed 2D pixel art platformer with multiple stages',
+  'A Filipino themed 2D platformer where you fight monsters, dodge traps, swap shadows across different levels, and face final bosses.',
   'Game Development',
   '/assets/itch/tagapagbantay-shadow-swap-cover.png',
   '[
     {"id":"shadow-cover","src":"/assets/itch/tagapagbantay-shadow-swap-cover.png","alt":"Tagapagbantay Shadow Swap official cover poster","caption":"Official Itch.io Poster","kind":"cover"},
     {"id":"shadow-shot-1","src":"/assets/itch/tagapagbantay-shadow-swap-shot-1.png","alt":"Tagapagbantay Shadow Swap screenshot 1","caption":"2D Platforming & Combat","kind":"screenshot"},
-    {"id":"shadow-shot-2","src":"/assets/itch/tagapagbantay-shadow-swap-shot-2.png","alt":"Tagapagbantay Shadow Swap screenshot 2","caption":"Stage Hazards & Progression","kind":"screenshot"},
-    {"id":"shadow-shot-3","src":"/assets/itch/tagapagbantay-shadow-swap-shot-3.png","alt":"Tagapagbantay Shadow Swap screenshot 3","caption":"Boss Encounter Arena","kind":"screenshot"}
+    {"id":"shadow-shot-2","src":"/assets/itch/tagapagbantay-shadow-swap-shot-2.png","alt":"Tagapagbantay Shadow Swap screenshot 2","caption":"Stage Traps & Progress","kind":"screenshot"},
+    {"id":"shadow-shot-3","src":"/assets/itch/tagapagbantay-shadow-swap-shot-3.png","alt":"Tagapagbantay Shadow Swap screenshot 3","caption":"Boss Fight Arena","kind":"screenshot"}
   ]'::jsonb,
   NULL,
   ARRAY['Unity', 'C#', '2D Platforming', 'Pixel Art', 'Level Design'],
   ARRAY['2D', 'platformer', 'Filipino', 'monsters', 'boss', 'WebGL', 'itch.io'],
   'Lead Game Programmer & Game Designer',
   ARRAY[
-    'Directed gameplay programming, custom 2D movement physics, and combat logic.',
-    'Designed multi-stage level progression leading up to boss encounters.',
-    'Built in-game HUD, menus, and interactive UI/UX feedback loops.'
+    'Coded the main gameplay, custom 2D movement, and combat rules.',
+    'Planned the stages from easy warm up levels to final boss fights.',
+    'Built the menus, health display, and player feedback UI.'
   ],
   ARRAY[
-    'Shipped playable fullscreen WebGL release on Itch.io.',
-    'Tuned jump responsiveness, combat hitboxes, and hazard pacing via playtesting.',
-    'Authored design documentation coordinating art, enemies, and level progression.'
+    'Released a playable fullscreen browser version on Itch.io.',
+    'Tweaked jump timing, hitboxes, and traps based on playtest notes.',
+    'Wrote the design doc to keep the art, enemies, and levels aligned.'
   ],
-  'Design crisp 2D platforming physics, enemy combat encounters, and boss fights that remain responsive and rewarding across browser play.',
+  'Making jumps, attacks, and boss fights feel snappy and fair when played inside a web browser.',
   ARRAY[
-    '2D character controller with responsive combat and hazard collision states.',
-    'Multi-level scene progression and boss encounter state machine.',
-    'Custom 2D pixel-art UI/HUD built for fullscreen browser play.'
+    'Custom 2D character controller for smooth combat and hazard collisions.',
+    'Level manager handling stage order and boss fight states.',
+    'Pixel art UI and HUD made for fullscreen browser play.'
   ],
-  ARRAY['Multi-Level Campaign', 'Boss Encounters', 'WebGL Build'],
+  ARRAY['Multi Level Campaign', 'Boss Fights', 'WebGL Build'],
   '[{"label":"Platform","value":"Play in Browser"},{"label":"Genre","value":"2D Platformer"},{"label":"Status","value":"Completed"}]'::jsonb,
   '4:3',
   '2025',
@@ -209,37 +209,37 @@ VALUES
 (
   'Who''s the tagger?',
   'whos-the-tagger',
-  '2–4 player 3D local multiplayer tagging game',
-  'A fast-paced 3D multiplayer tagging game supporting 2 to 4 players locally, playable with mouse and keyboard or controllers.',
+  'Local 3D multiplayer tag game for 2 to 4 players',
+  'A fast 3D party tag game for 2 to 4 friends on the same screen. Play with keyboard and mouse or plug in controllers.',
   'Game Development',
   '/assets/aistudio/image_59e2a8bb.png',
   '[
-    {"id":"tagger-cover","src":"/assets/aistudio/image_59e2a8bb.png","alt":"Who''s the tagger? title cover set on a stylized night street backdrop","caption":"Title Cover — Who''s the tagger?","kind":"cover"},
+    {"id":"tagger-cover","src":"/assets/aistudio/image_59e2a8bb.png","alt":"Who''s the tagger? title cover set on a night street backdrop","caption":"Title Cover: Who''s the tagger?","kind":"cover"},
     {"id":"tagger-shot-1","src":"/assets/itch/whos-the-tagger-shot-1.png","alt":"Who''s the tagger? gameplay screenshot 1","caption":"3D Multiplayer Arena","kind":"screenshot"},
-    {"id":"tagger-shot-2","src":"/assets/itch/whos-the-tagger-shot-2.png","alt":"Who''s the tagger? gameplay screenshot 2","caption":"4-Player Chase Action","kind":"screenshot"},
-    {"id":"tagger-shot-3","src":"/assets/itch/whos-the-tagger-shot-3.png","alt":"Who''s the tagger? split-screen 3D multiplayer gameplay","caption":"Split-Screen Multiplayer Showcase","kind":"screenshot"}
+    {"id":"tagger-shot-2","src":"/assets/itch/whos-the-tagger-shot-2.png","alt":"Who''s the tagger? gameplay screenshot 2","caption":"4 Player Chase Action","kind":"screenshot"},
+    {"id":"tagger-shot-3","src":"/assets/itch/whos-the-tagger-shot-3.png","alt":"Who''s the tagger? split screen 3D multiplayer gameplay","caption":"Split Screen Multiplayer","kind":"screenshot"}
   ]'::jsonb,
-  NULL,
+  'https://youtu.be/p7USHi2uUF8',
   ARRAY['Unity', 'C#', '3D Multiplayer', 'Gamepad Input', 'WebGL & Windows'],
   ARRAY['multiplayer', '3D', 'tag', 'party game', 'controller', '4 players', 'itch.io'],
   'Gameplay & Multiplayer Programmer',
   ARRAY[
-    'Engineered 2–4 player local multiplayer spawning and controller input mapping.',
-    'Implemented tagger state handoff, chase movement tuning, and match timers.',
-    'Packaged dual WebGL browser and Windows desktop builds for Itch.io.'
+    'Built spawning and controller setup for 2 to 4 local players.',
+    'Coded tag handoffs, chase speed tuning, and round timers.',
+    'Exported both browser and Windows builds for Itch.io.'
   ],
   ARRAY[
-    'Built seamless controller + keyboard/mouse support for up to 4 players.',
-    'Created cartoon-styled 3D arena pacing designed for party play.'
+    'Made keyboard, mouse, and controller setups work smoothly together for up to 4 players.',
+    'Helped shape a bright, cartoon style 3D arena built for quick party rounds.'
   ],
-  'Balance arena sightlines, tag-transfer cooldowns, and simultaneous 2-to-4 player controller bindings without input drops.',
+  'Keeping the arena fair, adding short tag cooldowns so players do not spam tag, and supporting up to four controllers at once without dropped inputs.',
   ARRAY[
-    'Unity Input System multi-device pairing for 2–4 local players.',
-    'Serverless local match state manager handling round timers and tag swaps.',
-    'Cross-targeted WebGL and Windows standalone builds.'
+    'Unity Input System setup pairing 2 to 4 local players on separate devices.',
+    'Simple local match manager tracking round timers and who is it.',
+    'Builds targeting both WebGL browsers and Windows PCs.'
   ],
-  ARRAY['2–4 Player Input System', 'WebGL + Windows Builds'],
-  '[{"label":"Players","value":"2–4 Local Players"},{"label":"Platforms","value":"Browser + Windows"},{"label":"Status","value":"Completed"}]'::jsonb,
+  ARRAY['2 to 4 Player Input System', 'WebGL + Windows Builds'],
+  '[{"label":"Players","value":"2 to 4 Local"},{"label":"Platforms","value":"Browser + Windows"},{"label":"Status","value":"Completed"}]'::jsonb,
   '16:9',
   '2025',
   'Web & Windows Build · Controller Recommended',
@@ -255,44 +255,44 @@ VALUES
 (
   'D.A.L.D.A.L',
   'daldal',
-  'Online multiplayer 3D prop-hunt game set in Barlin Street, Naga City',
-  'An online multiplayer 3D prop-hunt game that recreates Barlin Street in Naga City—turning a familiar local landmark into a playful hide-and-seek arena where hiders disguise as everyday street props while hunters track and eliminate them.',
-  'Game Development',
+  'Online 3D prop hunt game set in Barlin Street, Naga City',
+  'An online 3D prop hunt game set on a rebuilt Barlin Street in Naga City. Hiders disguise themselves as everyday street objects while hunters try to spot and catch them.',
+  'Online Multiplayer Games',
   '/assets/aistudio/Screenshot_2026-12-20_032812_0e4f7360.png',
   '[
-    {"id":"daldal-cover","src":"/assets/aistudio/Screenshot_2026-12-20_032812_0e4f7360.png","alt":"D.A.L.D.A.L title logo key art in front of the Barlin Street plaza monument at sunset","caption":"Key Art — D.A.L.D.A.L","kind":"cover"},
-    {"id":"daldal-menu","src":"/assets/aistudio/Screenshot_2026-12-20_032819_d0754052.png","alt":"D.A.L.D.A.L main menu showing Play, Help, Info, Settings, and Quit buttons","caption":"Main Menu — Barlin Street Plaza","kind":"screenshot"},
-    {"id":"daldal-vintage-chair","src":"/assets/aistudio/Screenshot_2026-12-20_034028_b1a7448d.png","alt":"Hider disguised as a Vintage Chair facing the Barlin Street plaza monument","caption":"Disguised as Vintage Chair — Plaza View","kind":"screenshot"},
-    {"id":"daldal-table","src":"/assets/aistudio/Screenshot_2026-12-20_033930_2ef227f5.png","alt":"Hider disguised as a Table looking toward the Barlin Street heritage archway and storefronts","caption":"Disguised as Table — Heritage Archway","kind":"screenshot"},
-    {"id":"daldal-trash-bag","src":"/assets/aistudio/Screenshot_2026-12-20_033915_3f4ed480.png","alt":"Hider disguised as a Trash Bag on Barlin Street near local shops and a kalesa","caption":"Disguised as Trash Bag — Street Hideout","kind":"screenshot"},
-    {"id":"daldal-signage","src":"/assets/aistudio/Screenshot_2026-12-20_033900_1ffabc3f.png","alt":"Hider disguised as a One-Way Signage prop overlooking the full Barlin Street corridor","caption":"Disguised as One-Way Signage — Street Overview","kind":"screenshot"}
+    {"id":"daldal-cover","src":"/assets/aistudio/Screenshot_2026-12-20_032812_0e4f7360.png","alt":"D.A.L.D.A.L title logo key art in front of the Barlin Street plaza monument at sunset","caption":"Key Art: D.A.L.D.A.L","kind":"cover"},
+    {"id":"daldal-menu","src":"/assets/aistudio/Screenshot_2026-12-20_032819_d0754052.png","alt":"D.A.L.D.A.L main menu showing Play, Help, Info, Settings, and Quit buttons","caption":"Main Menu: Barlin Street Plaza","kind":"screenshot"},
+    {"id":"daldal-vintage-chair","src":"/assets/aistudio/Screenshot_2026-12-20_034028_b1a7448d.png","alt":"Hider disguised as a Vintage Chair facing the Barlin Street plaza monument","caption":"Vintage Chair Disguise: Plaza View","kind":"screenshot"},
+    {"id":"daldal-table","src":"/assets/aistudio/Screenshot_2026-12-20_033930_2ef227f5.png","alt":"Hider disguised as a Table looking toward the Barlin Street heritage arch and shops","caption":"Table Disguise: Heritage Archway","kind":"screenshot"},
+    {"id":"daldal-trash-bag","src":"/assets/aistudio/Screenshot_2026-12-20_033915_3f4ed480.png","alt":"Hider disguised as a Trash Bag on Barlin Street near local shops and a kalesa","caption":"Trash Bag Disguise: Street Hideout","kind":"screenshot"},
+    {"id":"daldal-signage","src":"/assets/aistudio/Screenshot_2026-12-20_033900_1ffabc3f.png","alt":"Hider disguised as a One Way Sign prop overlooking the Barlin Street road","caption":"One Way Sign Disguise: Street View","kind":"screenshot"}
   ]'::jsonb,
   NULL,
   ARRAY['3D Prop Hunt', 'Online Multiplayer', 'Game Networking', '3D Modeling', 'Game Design'],
   ARRAY['daldal', 'prop hunt', 'multiplayer', 'online', 'networking', 'barlin street', 'naga city', '3D modeling', 'disguise', 'Filipino'],
   'Game Designer, Game Developer, Networking & 3D Modeler',
   ARRAY[
-    'Designed the core prop-hunt ruleset, hider/hunter pacing, abilities, and Barlin Street play space as Game Designer.',
-    'Developed core gameplay mechanics including prop switching (Q), clone decoy placement (E), taunts (T), timers, health, and hiders leaderboard scoring.',
-    'Implemented online multiplayer game networking to synchronize players, disguises, matches, and real-time lobby states.',
-    'Modeled 3D environment landmarks and disguiseable street props recreating Barlin Street, Naga City.'
+    'Designed the prop hunt rules, hider and hunter balance, abilities, and Barlin Street layout.',
+    'Coded core mechanics like prop switching (Q), decoy clones (E), taunts (T), timers, health, and the leaderboard.',
+    'Set up online multiplayer networking so lobbies, disguises, and matches stay in sync.',
+    'Modeled 3D landmarks and street props based on real Barlin Street in Naga City.'
   ],
   ARRAY[
-    'Brought a recognizable Naga City street to life with its plaza monument, heritage archway, local shops, street stalls, utility lines, and kalesa carriage.',
-    'Built playful disguise mechanics allowing hiders to blend in as props like the Vintage Chair, Table, Trash Bag, and One-Way Signage with descriptive HUD cards.',
-    'Integrated synchronized multiplayer gameplay supporting hider clones, taunts, match countdowns, and live leaderboard tracking.'
+    'Recreated a recognizable Naga City street with its plaza monument, heritage arch, shops, stalls, wires, and kalesa.',
+    'Built fun disguise options like a Vintage Chair, Table, Trash Bag, and One Way Sign with matching HUD cards.',
+    'Added synced clones, taunts, round countdowns, and a live hiders leaderboard.'
   ],
-  'Recreate recognizable Barlin Street landmarks and everyday street props in 3D while synchronizing player transforms, prop disguises, clone decoys, taunts, and leaderboard scores reliably over online multiplayer networking.',
+  'Modeling familiar Naga City landmarks and street props in 3D while keeping player positions, disguises, decoys, taunts, and scores synced online.',
   ARRAY[
-    'Online multiplayer networking layer synchronizing hiders, hunters, prop disguises, clone decoys, and match state.',
-    '3D environment pipeline recreating Barlin Street landmarks alongside modular disguiseable street props.',
-    'HUD and match-flow systems driving role cards, ability cooldown meters, countdown timers, instructions toggle, and live leaderboards.'
+    'Online networking layer keeping hiders, hunters, prop disguises, decoys, and match flow synced.',
+    '3D street asset pipeline combining Barlin Street landmarks with swap in street props.',
+    'Match UI handling role cards, cooldowns, timers, help toggles, and scores.'
   ],
-  ARRAY['Online Multiplayer Networking', 'Barlin Street 3D Map & Props', 'Prop-Hunt Gameplay Systems'],
-  '[{"label":"Genre","value":"3D Prop-Hunt"},{"label":"Mode","value":"Online Multiplayer"},{"label":"Setting","value":"Barlin St., Naga City"}]'::jsonb,
+  ARRAY['Online Multiplayer Networking', 'Barlin Street 3D Map & Props', 'Prop Hunt Systems'],
+  '[{"label":"Genre","value":"3D Prop Hunt"},{"label":"Mode","value":"Online Multiplayer"},{"label":"Setting","value":"Barlin St., Naga City"}]'::jsonb,
   '16:9',
   '2026',
-  'Online Multiplayer Prop-Hunt · Barlin Street, Naga City',
+  'Online Multiplayer Prop Hunt · Barlin Street, Naga City',
   NULL,
   'View GitHub',
   NULL,
@@ -305,41 +305,41 @@ VALUES
 (
   'Get Iced',
   'get-iced',
-  '3D third-person platformer starring an escaped ice cube',
-  'A 3D exploration platformer where you play as an escaped ice cube navigating kitchen and household hazards to reach the fridge before melting.',
+  '3D platformer starring an escaped ice cube',
+  'A 3D platformer where you play as an escaped ice cube trying to dodge kitchen hazards and get back to the fridge before you melt.',
   'Game Development',
   '/assets/itch/get-iced-cover.png',
   '[
     {"id":"iced-cover","src":"/assets/itch/get-iced-cover.png","alt":"Get Iced official cover poster","caption":"Official Itch.io Poster","kind":"cover"},
     {"id":"iced-shot-1","src":"/assets/itch/get-iced-shot-1.png","alt":"Get Iced gameplay screenshot 1","caption":"3D Platforming Exploration","kind":"screenshot"},
-    {"id":"iced-shot-2","src":"/assets/itch/get-iced-shot-2.png","alt":"Get Iced gameplay screenshot 2","caption":"Obstacle Traversal","kind":"screenshot"},
-    {"id":"iced-shot-3","src":"/assets/itch/get-iced-shot-3.png","alt":"Get Iced gameplay screenshot 3","caption":"Stylized Kitchen Course","kind":"screenshot"}
+    {"id":"iced-shot-2","src":"/assets/itch/get-iced-shot-2.png","alt":"Get Iced gameplay screenshot 2","caption":"Obstacle Course Jumps","kind":"screenshot"},
+    {"id":"iced-shot-3","src":"/assets/itch/get-iced-shot-3.png","alt":"Get Iced gameplay screenshot 3","caption":"Stylized Kitchen Stage","kind":"screenshot"}
   ]'::jsonb,
-  NULL,
+  'https://www.facebook.com/reel/2344645232692568/',
   ARRAY['Unity', 'C#', 'Autodesk Maya', '3D Platforming', 'Gamepad Support'],
   ARRAY['3D', 'platformer', '3D modeling', 'game design', 'project leader', 'ice cube', 'itch.io'],
   'Project Leader, Game Designer, Programmer & 3D Modeler',
   ARRAY[
-    'Led overall production, milestone coordination, and team alignment as Project Leader for the studio''s debut 3D release.',
-    'Designed 3D platforming progression, kitchen obstacle pacing, and melt-timer mechanics as Game Designer.',
-    'Programmed 3D third-person movement, momentum curves, checkpoints, and gamepad support in Unity and C#.',
-    'Modeled and prepared stylized 3D props and kitchen environment assets in Autodesk Maya for WebGL and Windows.'
+    'Led the team, schedules, and milestones for Max Max Studio first 3D game.',
+    'Designed the kitchen obstacle course, level flow, and melting mechanic.',
+    'Coded third person movement, momentum, checkpoints, and controller support in Unity C#.',
+    'Modeled stylized kitchen props and assets in Autodesk Maya for WebGL and Windows.'
   ],
   ARRAY[
-    'Directed Max Max Studio''s first 3D platformer from concept to playable WebGL and Windows launch.',
-    'Unified 3D modeling, camera framing, and surface friction tuning for readable spatial platform jumps.'
+    'Guided Max Max Studio first 3D release from rough idea to playable WebGL and Windows builds.',
+    'Tuned camera angles, 3D props, and sliding friction so platform jumps feel fair.'
   ],
-  'Deliver predictable 3D spatial depth perception, slippery-yet-controllable momentum physics, and melt-timer urgency across multi-elevation obstacles.',
+  'Making jumps easy to judge in 3D, keeping ice movement slippery yet fun to control, and tuning the melt timer across tall kitchen obstacles.',
   ARRAY[
-    'Third-person 3D rigidbody/character controller with camera-relative steering.',
-    'Melt-rate progression system tied to stage hazards and checkpoints.',
-    'Optimized 3D meshes, lighting, and stylized cartoon shaders for WebGL + PC.'
+    'Third person 3D movement controller steered relative to the camera.',
+    'Melting timer linked to stage hazards and checkpoint resets.',
+    'Lightweight 3D meshes, lighting, and cartoon shaders built for browser and PC.'
   ],
-  ARRAY['Project Direction & Design', '3D Gameplay Systems', '3D Models & Props', 'Browser + PC Builds'],
+  ARRAY['Project Leadership & Design', '3D Gameplay Systems', '3D Models & Props', 'Browser + PC Builds'],
   '[{"label":"Platforms","value":"Browser + Windows"},{"label":"Genre","value":"3D Platformer"},{"label":"Status","value":"Completed"}]'::jsonb,
   '16:9',
   '2025',
-  'Browser & Windows · Max Max Studio First 3D Title',
+  'Browser & Windows · Max Max Studio First 3D Game',
   'https://github.com/huck10',
   'View GitHub',
   'https://maxmaxstudio.itch.io/get-iced',
@@ -352,41 +352,41 @@ VALUES
 (
   'My SignPal',
   'my-signpal',
-  'Capstone mobile game for Filipino Sign Language with hand tracking & database',
-  'A team-built capstone educational mobile game for Android and iOS that combines a 3D robot companion, MediaPipe real-time hand tracking, interactive sign quizzes, and a database system for recording and managing sign language data.',
+  'Capstone mobile game for Filipino Sign Language with hand tracking and database',
+  'A team capstone mobile game for Android and iOS that helps learners practice Filipino Sign Language with a 3D robot buddy, live MediaPipe hand tracking, sign quizzes, and a database for saving sign entries.',
   'Other Projects',
   '/assets/aistudio/splashscreen_4_e393090a.jpg',
   '[
-    {"id":"signpal-cover","src":"/assets/aistudio/splashscreen_4_e393090a.jpg","alt":"My SignPal title screen with logo and 3D robot companion performing sign language","caption":"Title Screen — My SignPal","kind":"cover"},
-    {"id":"signpal-lab-am","src":"/assets/aistudio/Screenshot_2026-12-20_032142_95697093.png","alt":"My SignPal AM robot workshop home hub with virtual companion care controls and Learn button","caption":"Robot Lab Hub (AM) — Companion Care","kind":"screenshot"},
-    {"id":"signpal-classroom-pm","src":"/assets/aistudio/Screenshot_2026-12-20_032113_b5c13233.png","alt":"My SignPal PM classroom scene showing sign language alphabet chalkboard and Filipino sign posters","caption":"Classroom Hub (PM) — Sign Language Charts","kind":"screenshot"},
-    {"id":"signpal-levels","src":"/assets/aistudio/Screenshot_2026-12-20_032219_1295acd2.png","alt":"Levels screen for Pag-uusap 1 displaying Hi, Ikinagagalak Kitang Makilala, and Magandang Umaga","caption":"Levels — Pag-uusap 1 Lessons","kind":"screenshot"},
-    {"id":"signpal-word-to-sign","src":"/assets/aistudio/Screenshot_2026-12-20_032233_134fdf15.png","alt":"Word to Sign quiz prompting Magandang Umaga with three robot sign choices","caption":"Word to Sign — Interactive Quiz","kind":"screenshot"},
-    {"id":"signpal-notebook","src":"/assets/aistudio/Screenshot_2026-12-20_032248_a530a3f8.png","alt":"Notebook screen with hexagonal category buttons for conversations, food, alphabet, numbers, nature, and emotions","caption":"Notebook — Sign Categories Directory","kind":"screenshot"},
-    {"id":"signpal-memory-game","src":"/assets/aistudio/Screenshot_2026-12-20_032302_fcb04b31.png","alt":"Memory Game mini-game showing a 4x3 grid of sign language matching cards with a timer bar","caption":"Memory Game — Matching Mini-Game","kind":"screenshot"}
+    {"id":"signpal-cover","src":"/assets/aistudio/splashscreen_4_e393090a.jpg","alt":"My SignPal title screen with logo and 3D robot companion doing sign language","caption":"Title Screen: My SignPal","kind":"cover"},
+    {"id":"signpal-lab-am","src":"/assets/aistudio/Screenshot_2026-12-20_032142_95697093.png","alt":"My SignPal AM robot lab home hub with companion care buttons and Learn button","caption":"Robot Lab Hub (AM): Companion Care","kind":"screenshot"},
+    {"id":"signpal-classroom-pm","src":"/assets/aistudio/Screenshot_2026-12-20_032113_b5c13233.png","alt":"My SignPal PM classroom scene showing the sign language alphabet board and posters","caption":"Classroom Hub (PM): Sign Language Charts","kind":"screenshot"},
+    {"id":"signpal-levels","src":"/assets/aistudio/Screenshot_2026-12-20_032219_1295acd2.png","alt":"Levels screen for Pag uusap 1 displaying Hi, Ikinagagalak Kitang Makilala, and Magandang Umaga","caption":"Levels: Pag uusap 1 Lessons","kind":"screenshot"},
+    {"id":"signpal-word-to-sign","src":"/assets/aistudio/Screenshot_2026-12-20_032233_134fdf15.png","alt":"Word to Sign quiz prompting Magandang Umaga with three robot sign choices","caption":"Word to Sign: Quiz Mode","kind":"screenshot"},
+    {"id":"signpal-notebook","src":"/assets/aistudio/Screenshot_2026-12-20_032248_a530a3f8.png","alt":"Notebook screen with buttons for conversations, food, alphabet, numbers, nature, and emotions","caption":"Notebook: Sign Categories","kind":"screenshot"},
+    {"id":"signpal-memory-game","src":"/assets/aistudio/Screenshot_2026-12-20_032302_fcb04b31.png","alt":"Memory Game showing a 4x3 grid of sign language matching cards with a timer bar","caption":"Memory Game: Matching Mini Game","kind":"screenshot"}
   ]'::jsonb,
   NULL,
   ARRAY['Unity', 'C#', 'MediaPipe', 'Database', 'Android & iOS', 'UI/UX'],
   ARRAY['sign language', 'filipino sign language', 'capstone', 'team project', 'database', 'hand tracking', 'computer vision', 'mobile', 'accessibility', 'Python'],
-  'Unity, Hand-Tracking & Database Developer',
+  'Unity, Hand Tracking & Database Developer',
   ARRAY[
-    'Integrated MediaPipe hand-landmark tracking directly into Unity C# gameplay scripts for real-time gesture recognition.',
-    'Built and integrated the database system used to record, store, and manage sign language entries for the game.',
-    'Collaborated with the capstone team on core mobile game features, UI/UX flows, and lesson progression.',
-    'Maintained cross-platform mobile build compatibility targeting Android and iOS devices.'
+    'Connected MediaPipe hand tracking straight into Unity C# scripts for live gesture checks.',
+    'Built the database system used to record, save, and organize sign language entries.',
+    'Worked with my capstone team on core game features, menus, and lesson flow.',
+    'Kept mobile builds working cleanly for both Android and iOS.'
   ],
   ARRAY[
-    'Developed the sign language recording and management database pipeline supporting structured lessons and categories.',
-    'Supported team features visible across the app: AM/PM robot companion hubs, Pag-uusap lessons, Word to Sign quizzes, Notebook sign directory, and the Memory Game mini-game.',
-    'Connected camera hand-tracking checkpoints with responsive feedback for practicing Filipino Sign Language greetings and vocabulary.'
+    'Built the sign recording and management database behind the structured lessons.',
+    'Helped support the AM and PM robot hubs, Pag uusap lessons, Word to Sign quizzes, Notebook directory, and Memory Game.',
+    'Linked camera hand tracking checks with quick feedback for practicing Filipino Sign Language.'
   ],
-  'Unite real-time MediaPipe hand-landmark tracking with engaging mobile mini-games, a 3D virtual robot companion, and a structured database for recording, organizing, and managing sign language entries.',
+  'Connecting live hand tracking cleanly with fun mobile mini games, a 3D robot companion, and a simple database for recording and organizing signs.',
   ARRAY[
-    'Integrated MediaPipe hand-tracking pipeline inside Unity for real-time sign gesture classification.',
-    'Database backend for recording, organizing, and managing sign language reference data and entries.',
-    'Modular mobile game scenes covering virtual companion care, themed lessons, interactive quizzes, notebook reference, and mini-games.'
+    'MediaPipe hand tracking running inside Unity to check gestures in real time.',
+    'Database backend that stores and organizes sign language reference entries.',
+    'Modular mobile scenes for robot care, themed lessons, quizzes, notebook guides, and mini games.'
   ],
-  ARRAY['Sign Language Recording Database', 'Hand-Tracking Pipeline', 'Mobile Capstone Build'],
+  ARRAY['Sign Language Database', 'Hand Tracking Pipeline', 'Mobile Capstone Build'],
   '[{"label":"Project Type","value":"Team Capstone"},{"label":"Platforms","value":"Android & iOS"},{"label":"Systems","value":"MediaPipe + DB"}]'::jsonb,
   '4:3',
   '2026',
@@ -403,35 +403,35 @@ VALUES
 (
   'HOLEN',
   'holen',
-  'Physics-based 2D puzzle adventure inspired by Filipino street marbles',
-  'A nostalgic physics-based 2D puzzle adventure inspired by Holen, the traditional Filipino marble game, challenging players with precision flicks across neighborhood stages.',
+  '2D physics puzzle game inspired by Filipino street marbles',
+  'A nostalgic 2D physics puzzle game inspired by Holen, the classic Filipino marble game. Line up your shots and flick across playful neighborhood stages.',
   'Game Development',
   '/assets/itch/holen-cover.png',
   '[
     {"id":"holen-cover","src":"/assets/itch/holen-cover.png","alt":"HOLEN official cover poster","caption":"Official Itch.io Poster","kind":"cover"},
-    {"id":"holen-shot-1","src":"/assets/itch/holen-shot-1.png","alt":"HOLEN title screen and main menu with Play, About, and Quit controls","caption":"Title Screen & Main Menu","kind":"screenshot"},
-    {"id":"holen-shot-2","src":"/assets/itch/holen-shot-2.png","alt":"HOLEN level selection screen showing 5 star-rated stages","caption":"Level Selection","kind":"screenshot"},
-    {"id":"holen-level-1","src":"/assets/aistudio/Screenshot_2026-12-20_042337_119e3ed1.png","alt":"HOLEN Level 1 tutorial guiding players to drag bamboo platforms and enter the hole","caption":"Level 1 — Drag Platforms Tutorial","kind":"screenshot"},
-    {"id":"holen-level-2","src":"/assets/aistudio/Screenshot_2026-12-20_042350_e709ffcf.png","alt":"HOLEN Level 2 featuring bamboo platforms, a spinning saw blade, and paired portals","caption":"Level 2 — Saw Blade & Portals","kind":"screenshot"},
-    {"id":"holen-level-3","src":"/assets/aistudio/Screenshot_2026-12-20_042420_7ccbd768.png","alt":"HOLEN Level 3 featuring stacked bamboo ramps, shuriken hazards, and wooden obstacles","caption":"Level 3 — Shurikens & Obstacles","kind":"screenshot"}
+    {"id":"holen-shot-1","src":"/assets/itch/holen-shot-1.png","alt":"HOLEN title screen and main menu with Play, About, and Quit buttons","caption":"Title Screen & Main Menu","kind":"screenshot"},
+    {"id":"holen-shot-2","src":"/assets/itch/holen-shot-2.png","alt":"HOLEN level selection screen showing 5 star rated stages","caption":"Level Selection","kind":"screenshot"},
+    {"id":"holen-level-1","src":"/assets/aistudio/Screenshot_2026-12-20_042337_119e3ed1.png","alt":"HOLEN Level 1 tutorial guiding players to drag bamboo platforms and enter the hole","caption":"Level 1: Drag Platforms Tutorial","kind":"screenshot"},
+    {"id":"holen-level-2","src":"/assets/aistudio/Screenshot_2026-12-20_042350_e709ffcf.png","alt":"HOLEN Level 2 with bamboo platforms, a spinning saw blade, and paired portals","caption":"Level 2: Saw Blade & Portals","kind":"screenshot"},
+    {"id":"holen-level-3","src":"/assets/aistudio/Screenshot_2026-12-20_042420_7ccbd768.png","alt":"HOLEN Level 3 with stacked bamboo ramps, shuriken traps, and wooden obstacles","caption":"Level 3: Shurikens & Obstacles","kind":"screenshot"}
   ]'::jsonb,
   NULL,
   ARRAY['Unity', 'C#', '2D Physics', 'Puzzle Design', 'WebGL'],
   ARRAY['Filipino', 'holen', 'marble', 'puzzle', '2D', 'physics', 'itch.io'],
   'Game Programmer & Level Designer',
   ARRAY[
-    'Engineered drag-to-flick impulse physics and trajectory preview feedback.',
-    'Designed escalating neighborhood-inspired obstacle puzzles.',
-    'Built accessible browser-first UI and stage progression.'
+    'Coded drag to flick physics and aim line previews.',
+    'Designed neighborhood themed puzzle stages that get trickier over time.',
+    'Built simple menus and level selection made for browser play.'
   ],
   ARRAY[
-    'Celebrated Filipino street culture through accessible WebGL puzzle design.',
-    'Published playable browser build on Itch.io.'
+    'Brought a classic Filipino street game into a quick browser puzzle.',
+    'Published the playable WebGL build on Itch.io.'
   ],
-  'Translate tactile marble flicking, bounce restitution, and trajectory aiming into crisp 2D physics puzzles.',
+  'Making marble flicking, bouncing, and aim previews feel natural and satisfying in 2D.',
   ARRAY[
-    '2D rigidbody impulse and friction tuning for realistic marble rebounds.',
-    'Data-driven level progression with par/shot tracking.'
+    '2D physics tuning for believable marble bounces and rolling friction.',
+    'Level progression setup tracking completed stages and shot counts.'
   ],
   ARRAY['Marble Flick Physics', 'Neighborhood Levels', 'WebGL Build'],
   '[{"label":"Platform","value":"Play in Browser"},{"label":"Genre","value":"2D Physics Puzzle"},{"label":"Status","value":"Completed"}]'::jsonb,
@@ -450,33 +450,33 @@ VALUES
 (
   'THE BOGAMAN',
   'the-bogaman',
-  '2D top-down recoil gunner survival shooter',
-  'A Filipino-inspired 2D top-down recoil gunner game where firing your weapon generates the kickback force that propels character movement.',
+  '2D top down survival shooter powered by gun recoil',
+  'A Filipino inspired 2D top down shooter where firing your gun pushes you backward, so every shot is also how you move.',
   'Game Development',
   '/assets/itch/the-bogaman-shot-2.png',
   '[
-    {"id":"bogaman-cover","src":"/assets/itch/the-bogaman-shot-2.png","alt":"THE BOGAMAN top-down recoil combat gameplay","caption":"Top-Down Recoil Combat Showcase","kind":"cover"},
+    {"id":"bogaman-cover","src":"/assets/itch/the-bogaman-shot-2.png","alt":"THE BOGAMAN top down recoil combat gameplay","caption":"Top Down Recoil Combat","kind":"cover"},
     {"id":"bogaman-shot-3","src":"/assets/itch/the-bogaman-shot-3.png","alt":"THE BOGAMAN gameplay screenshot 3","caption":"HUD & Firefight Action","kind":"screenshot"}
   ]'::jsonb,
   NULL,
-  ARRAY['Unity', 'C#', '2D Top-Down', 'Shooter', 'Windows'],
+  ARRAY['Unity', 'C#', '2D Top Down', 'Shooter', 'Windows'],
   ARRAY['shooter', 'recoil', '2D', 'Filipino', 'survival', 'top-down', 'itch.io'],
   'Solo Game Developer',
   ARRAY[
-    'Implemented recoil-driven velocity physics and aim-vector shooting.',
-    'Built enemy wave spawners, combat feedback, and survival scoring.',
-    'Packaged Windows standalone build for Itch.io.'
+    'Coded recoil push movement and mouse aim shooting.',
+    'Built enemy wave spawners, hit feedback, and survival scoring.',
+    'Packaged the Windows build for Itch.io.'
   ],
   ARRAY[
-    'Combined locomotion and combat into a single unified recoil mechanic.',
-    'Tuned camera shake, hitstop, and muzzle feedback for crisp game feel.'
+    'Combined shooting and movement into one simple recoil mechanic.',
+    'Added screen shake, hit pauses, and muzzle flashes for punchy feel.'
   ],
-  'Make gun-recoil locomotion feel expressive and controllable while juggling enemy threats in top-down combat.',
+  'Making recoil movement fun and controllable while you dodge enemies and aim from above.',
   ARRAY[
-    'Force-impulse movement controller driven directly by weapon discharge vectors.',
-    'Top-down wave spawning and collision damage pipeline in Unity 2D.'
+    'Impulse movement driven straight by where and when you fire.',
+    'Top down enemy spawning and damage system in Unity 2D.'
   ],
-  ARRAY['Recoil Locomotion', 'Top-Down Combat', 'Windows Build'],
+  ARRAY['Recoil Movement', 'Top Down Combat', 'Windows Build'],
   '[{"label":"Platform","value":"Windows (PC)"},{"label":"Genre","value":"2D Recoil Shooter"},{"label":"Status","value":"Completed"}]'::jsonb,
   '16:9',
   '2024',
@@ -493,13 +493,13 @@ VALUES
 (
   'Rolling Late',
   'rolling-late',
-  '2D Filipino commuter adventure platformer against a 1-minute clock',
-  'A 2D single-player Filipino adventure platformer set in a dark cartoon-style terminal where a student must collect ₱11 fare and reach the jeepney before a 1-minute countdown expires.',
+  '2D Filipino commuter platformer with a 1 minute timer',
+  'A single player 2D Filipino platformer set in a dark cartoon terminal. Grab ₱11 for fare and reach the jeepney before the 1 minute clock runs out.',
   'Game Development',
   '/assets/itch/rolling-late-shot-1.png',
   '[
-    {"id":"rolling-cover","src":"/assets/itch/rolling-late-shot-1.png","alt":"Rolling Late title screen and terminal stage","caption":"Title Screen & Terminal Showcase","kind":"cover"},
-    {"id":"rolling-shot-2","src":"/assets/itch/rolling-late-shot-2.png","alt":"Rolling Late screenshot 2","caption":"Fare Collection & Platforming","kind":"screenshot"},
+    {"id":"rolling-cover","src":"/assets/itch/rolling-late-shot-1.png","alt":"Rolling Late title screen and terminal stage","caption":"Title Screen & Terminal","kind":"cover"},
+    {"id":"rolling-shot-2","src":"/assets/itch/rolling-late-shot-2.png","alt":"Rolling Late screenshot 2","caption":"Fare Collection & Jumps","kind":"screenshot"},
     {"id":"rolling-shot-3","src":"/assets/itch/rolling-late-shot-3.png","alt":"Rolling Late screenshot 3","caption":"Jeepney Rush Countdown","kind":"screenshot"}
   ]'::jsonb,
   NULL,
@@ -507,20 +507,20 @@ VALUES
   ARRAY['Filipino', 'jeepney', 'adventure', 'platformer', '2D', 'tilemap', 'level design', 'itch.io'],
   'Level Designer, Programmer & Tilemapper',
   ARRAY[
-    'Designed dark cartoon terminal levels, route layouts, and jump-budget obstacle pacing.',
-    'Programmed gameplay systems in Unity and C#, including the 1-minute countdown, ₱11 fare collection, and limited-jump rules.',
-    'Built and assembled 2D Unity Tilemap environments, platform colliders, and stage layering.'
+    'Designed the terminal levels, routes, and limited jump puzzle pacing.',
+    'Coded the 1 minute countdown, ₱11 fare goal, and jump limit rules in Unity C#.',
+    'Built the 2D Unity Tilemap stages, colliders, and background layers.'
   ],
   ARRAY[
-    'Co-developed the team build by owning level design, gameplay programming, and tilemapping.',
-    'Balanced coin placement and tilemap platform spacing so multiple commuter routes remain viable.'
+    'Built the team game by taking care of level design, coding, and tilemaps.',
+    'Balanced coin spots and platform gaps so players can pick more than one route.'
   ],
-  'Create high-stakes route optimization by combining a strict 60-second timer, coin collection targets, and a limited jump budget across tight tilemap layouts.',
+  'Mixing a tight 60 second timer, coin targets, and limited jumps inside compact tilemap levels so every route feels exciting.',
   ARRAY[
-    'Grid-aligned Unity 2D Tilemap layer and composite collider setup for reliable platforming.',
-    'Resource-constrained 2D platformer controller tracking remaining jumps, countdown timer, and fare objective.'
+    'Grid aligned Unity 2D Tilemap layers with clean composite colliders.',
+    'Platformer controller tracking remaining jumps, timer, and fare coins.'
   ],
-  ARRAY['Level Design & Pacing', 'Gameplay Programming', '2D Tilemap Stages'],
+  ARRAY['Level Design & Pacing', 'Gameplay Coding', '2D Tilemap Stages'],
   '[{"label":"Platform","value":"Windows (PC)"},{"label":"Genre","value":"2D Adventure"},{"label":"Status","value":"Completed"}]'::jsonb,
   '16:9',
   '2024',
@@ -537,42 +537,42 @@ VALUES
 (
   'The Last Survivor',
   'the-last-survivor',
-  'Top-down roguelike wave survival defense game',
-  'An intense 2D top-down survivor-action game where you defend a critical power core against relentless enemy waves until the survival timer runs out.',
+  'Top down roguelike wave defense game',
+  'A fast 2D top down action game where you protect a power core from waves of enemies until the survival timer hits zero.',
   'Game Development',
   '/assets/itch/the-last-survivor-cover.png',
   '[
     {"id":"survivor-cover","src":"/assets/itch/the-last-survivor-cover.png","alt":"The Last Survivor official cover poster","caption":"Official Itch.io Poster","kind":"cover"},
-    {"id":"survivor-mobile-core","src":"/assets/aistudio/Screenshot_2026-12-20_034526_522fcb60.png","alt":"The Last Survivor mobile view showing the astronaut defending the Power Core with touch attack button","caption":"Mobile — Power Core Setup (Level 1)","kind":"screenshot"},
-    {"id":"survivor-mobile-combat","src":"/assets/aistudio/Screenshot_2026-12-20_034549_68c7e261.png","alt":"The Last Survivor mobile Level 2 gameplay with virtual joystick, attack button, and alien wave combat","caption":"Mobile — Level 2 Wave Combat","kind":"screenshot"},
-    {"id":"survivor-mobile-scavenge","src":"/assets/aistudio/Screenshot_2026-12-20_034602_e97acec9.png","alt":"The Last Survivor mobile gameplay showing 46/50 backpack collection while evading an enemy","caption":"Mobile — Resource Scavenging & Combat","kind":"screenshot"},
-    {"id":"survivor-pc-base","src":"/assets/aistudio/Screenshot_2026-12-20_040025_9cfee4b8.png","alt":"The Last Survivor PC view showing moon base walls, energy canisters, and Power Core health bar","caption":"PC — Base Layout & Navigation","kind":"screenshot"},
-    {"id":"survivor-pc-harvest","src":"/assets/aistudio/Screenshot_2026-12-20_040032_dd3d6eec.png","alt":"The Last Survivor PC gameplay showing the astronaut harvesting beside an energy canister","caption":"PC — Canister Harvesting","kind":"screenshot"},
-    {"id":"survivor-pc-wave","src":"/assets/aistudio/Screenshot_2026-12-20_040036_7946833b.png","alt":"The Last Survivor PC gameplay showing an alien enemy advancing across the lunar outpost","caption":"PC — Enemy Encounter & Core Defense","kind":"screenshot"}
+    {"id":"survivor-mobile-core","src":"/assets/aistudio/Screenshot_2026-12-20_034526_522fcb60.png","alt":"The Last Survivor mobile view showing the astronaut guarding the Power Core","caption":"Mobile: Power Core Setup (Level 1)","kind":"screenshot"},
+    {"id":"survivor-mobile-combat","src":"/assets/aistudio/Screenshot_2026-12-20_034549_68c7e261.png","alt":"The Last Survivor mobile Level 2 gameplay with touch controls and alien waves","caption":"Mobile: Level 2 Wave Combat","kind":"screenshot"},
+    {"id":"survivor-mobile-scavenge","src":"/assets/aistudio/Screenshot_2026-12-20_034602_e97acec9.png","alt":"The Last Survivor mobile gameplay gathering supplies while dodging enemies","caption":"Mobile: Gathering & Combat","kind":"screenshot"},
+    {"id":"survivor-pc-base","src":"/assets/aistudio/Screenshot_2026-12-20_040025_9cfee4b8.png","alt":"The Last Survivor PC view showing moon base walls, canisters, and Power Core health","caption":"PC: Base Layout","kind":"screenshot"},
+    {"id":"survivor-pc-harvest","src":"/assets/aistudio/Screenshot_2026-12-20_040032_dd3d6eec.png","alt":"The Last Survivor PC gameplay showing the astronaut gathering beside an energy canister","caption":"PC: Energy Canister Gathering","kind":"screenshot"},
+    {"id":"survivor-pc-wave","src":"/assets/aistudio/Screenshot_2026-12-20_040036_7946833b.png","alt":"The Last Survivor PC gameplay showing an alien enemy heading toward the moon base","caption":"PC: Enemy Wave & Defense","kind":"screenshot"}
   ]'::jsonb,
   NULL,
   ARRAY['Unity', 'C#', '2D Roguelike', 'Wave Survival', 'Windows & Mobile'],
   ARRAY['roguelike', 'survivor', 'top-down', 'waves', 'defense', 'mobile', 'itch.io'],
   'Solo Game Developer',
   ARRAY[
-    'Built wave-spawning director, power-core health system, and survival timer.',
-    'Implemented top-down player combat, resource harvesting, upgrades, and enemy targeting logic.',
-    'Published playable Windows build on Itch.io alongside touch-control mobile gameplay.'
+    'Built the wave spawner, power core health, and survival timer.',
+    'Coded combat, resource gathering, upgrades, and enemy targeting.',
+    'Released a Windows version on Itch.io along with touch controls for mobile.'
   ],
   ARRAY[
-    'Combined classic survivor-like wave pacing with objective defense.',
-    'Created clean top-down HUD feedback for core integrity, backpack capacity, level progression, and countdown.'
+    'Blended survivor style wave action with guarding a single base.',
+    'Made a clear HUD showing core health, backpack space, level, and timer.'
   ],
-  'Escalate enemy wave pressure and core-defense positioning without overwhelming screen clarity.',
+  'Ramping up enemy waves and base defense pressure while keeping the screen easy to read.',
   ARRAY[
-    'Time-scaled wave spawner targeting both player and power core.',
-    'Modular enemy prefab architecture in Unity 2D.'
+    'Time scaled wave spawner sending enemies toward both the player and core.',
+    'Reusable enemy prefabs organized cleanly in Unity 2D.'
   ],
   ARRAY['Wave Spawner System', 'Core Defense Loop', 'Windows & Mobile Builds'],
   '[{"label":"Platforms","value":"Windows & Mobile"},{"label":"Genre","value":"2D Roguelike"},{"label":"Status","value":"Completed"}]'::jsonb,
   '4:3',
   '2024',
-  'Windows & Mobile Release · Top-Down Roguelike',
+  'Windows & Mobile Release · Top Down Roguelike',
   'https://github.com/huck10',
   'View GitHub',
   'https://huckkk.itch.io/the-last-survivor',
@@ -585,39 +585,39 @@ VALUES
 (
   'Feeding Slither',
   'feedingslither',
-  '20×20 grid-based arcade snake game built in Unity',
-  'A modern arcade recreation built in Unity where you steer a growing snake across a 20×20 grid battlefield while dodging obstacles and chaining meals.',
+  'Arcade snake game on a 20 by 20 grid made in Unity',
+  'A fresh take on classic snake made in Unity. Guide a growing snake across a 20 by 20 grid, dodge obstacles, and chain food pickups for higher scores.',
   'Game Development',
   '/assets/itch/feedingslither-cover.png',
   '[
     {"id":"slither-cover","src":"/assets/itch/feedingslither-cover.png","alt":"Feeding Slither official cover poster","caption":"Official Itch.io Poster","kind":"cover"},
-    {"id":"slither-shot-1","src":"/assets/itch/feedingslither-shot-1.png","alt":"Feeding Slither screenshot 1","caption":"20x20 Grid Battlefield","kind":"screenshot"},
-    {"id":"slither-shot-2","src":"/assets/itch/feedingslither-shot-2.png","alt":"Feeding Slither screenshot 2","caption":"Obstacle Navigation","kind":"screenshot"},
-    {"id":"slither-shot-3","src":"/assets/itch/feedingslither-shot-3.png","alt":"Feeding Slither screenshot 3","caption":"Arcade Score Progression","kind":"screenshot"}
+    {"id":"slither-shot-1","src":"/assets/itch/feedingslither-shot-1.png","alt":"Feeding Slither screenshot 1","caption":"20x20 Grid Arena","kind":"screenshot"},
+    {"id":"slither-shot-2","src":"/assets/itch/feedingslither-shot-2.png","alt":"Feeding Slither screenshot 2","caption":"Dodging Obstacles","kind":"screenshot"},
+    {"id":"slither-shot-3","src":"/assets/itch/feedingslither-shot-3.png","alt":"Feeding Slither screenshot 3","caption":"Arcade High Scores","kind":"screenshot"}
   ]'::jsonb,
   NULL,
   ARRAY['Unity', 'C#', '2D Arcade', 'Grid Logic', 'Windows'],
   ARRAY['snake', 'arcade', '2D', 'grid', 'indie', 'itch.io'],
   'Solo Game Developer',
   ARRAY[
-    'Engineered 20×20 discrete grid movement and dynamic tail segment growth.',
-    'Built obstacle placement, food spawning, and score tracking.',
-    'Packaged Windows build on Itch.io.'
+    'Coded 20 by 20 grid movement and smooth tail growth.',
+    'Added obstacle layouts, food spawning, and score tracking.',
+    'Packaged the Windows version for Itch.io.'
   ],
   ARRAY[
-    'Turned classic arcade mechanics into a responsive Unity desktop release.',
-    'Polished UI scoreboards and crisp input buffering on turns.'
+    'Rebuilt classic arcade snake as a clean desktop game in Unity.',
+    'Polished scoreboards and turn buffering so quick controls feel crisp.'
   ],
-  'Implement deterministic grid-tick movement, tail-segment following, and fair collision checks as snake length scales.',
+  'Keeping grid movement steady, tail segments lined up, and collisions fair as the snake gets longer.',
   ARRAY[
-    'Fixed-step grid coordinate queue managing body segment positions.',
-    'Input direction buffer preventing accidental 180-degree self-collisions.'
+    'Fixed step grid queue keeping every body piece in the right spot.',
+    'Turn buffer that stops accidental instant reversals into yourself.'
   ],
-  ARRAY['Grid Movement Engine', 'Score System', 'Windows Build'],
+  ARRAY['Grid Movement System', 'Score System', 'Windows Build'],
   '[{"label":"Platform","value":"Windows (PC)"},{"label":"Genre","value":"2D Arcade"},{"label":"Status","value":"Completed"}]'::jsonb,
   '4:3',
   '2024',
-  'Windows Release · Arcade Recreation',
+  'Windows Release · Arcade Remake',
   'https://github.com/huck10',
   'View GitHub',
   'https://huckkk.itch.io/feedingslither',
@@ -630,39 +630,39 @@ VALUES
 (
   'Trapiko',
   'trapiko',
-  '2D top-down mobile traffic simulator game',
-  'A mobile traffic simulator game where you direct intersecting road lanes with stop signals to keep vehicles moving safely and avoid collisions while chasing high scores.',
+  '2D top down mobile traffic game',
+  'A mobile traffic game where you tap stop signals at busy intersections to keep cars moving safely without crashing while beating your best score.',
   'Game Development',
   '/assets/aistudio/Screenshot_2026-12-20-04-31-30-954_com.HuckStudip.Trapiko_0254a8d8.jpg',
   '[
-    {"id":"trapiko-title","src":"/assets/aistudio/Screenshot_2026-12-20-04-31-30-954_com.HuckStudip.Trapiko_0254a8d8.jpg","alt":"Trapiko title screen displaying TRAPIKO: A traffic simulator on a grassy green backdrop","caption":"Title Screen — Trapiko","kind":"cover"},
-    {"id":"trapiko-flow-start","src":"/assets/aistudio/Screenshot_2026-12-20-04-31-52-521_com.HuckStudip.Trapiko_c10e05a9.jpg","alt":"Trapiko gameplay showing a white van and blue pickup approaching three red stop signals at intersecting roads","caption":"Intersecting Roads & Stop Signals","kind":"screenshot"},
-    {"id":"trapiko-stop-control","src":"/assets/aistudio/Screenshot_2026-12-20-04-31-59-433_com.HuckStudip.Trapiko_2427b6b8.jpg","alt":"Trapiko gameplay with a white van held at a red signal while a black sports car crosses the diagonal road","caption":"Timing Safe Stops — Score 3","kind":"screenshot"},
-    {"id":"trapiko-busy-junction","src":"/assets/aistudio/Screenshot_2026-12-20-04-32-02-686_com.HuckStudip.Trapiko_a0084487.jpg","alt":"Trapiko gameplay featuring two yellow taxis, a white van, and a striped sports car held across three red signals","caption":"Multi-Vehicle Intersection Control","kind":"screenshot"},
-    {"id":"trapiko-active-crossing","src":"/assets/aistudio/Screenshot_2026-12-20-04-32-08-656_com.HuckStudip.Trapiko_edab6035.jpg","alt":"Trapiko gameplay with a sports car clearing the central intersection past a stopped taxi and incoming traffic","caption":"Collision-Free Traffic Flow — Score 5","kind":"screenshot"}
+    {"id":"trapiko-title","src":"/assets/aistudio/Screenshot_2026-12-20-04-31-30-954_com.HuckStudip.Trapiko_0254a8d8.jpg","alt":"Trapiko title screen displaying TRAPIKO: A traffic simulator on a green background","caption":"Title Screen: Trapiko","kind":"cover"},
+    {"id":"trapiko-flow-start","src":"/assets/aistudio/Screenshot_2026-12-20-04-31-52-521_com.HuckStudip.Trapiko_c10e05a9.jpg","alt":"Trapiko gameplay showing a white van and blue pickup nearing three red stop signals","caption":"Crossing Roads & Stop Signals","kind":"screenshot"},
+    {"id":"trapiko-stop-control","src":"/assets/aistudio/Screenshot_2026-12-20-04-31-59-433_com.HuckStudip.Trapiko_2427b6b8.jpg","alt":"Trapiko gameplay with a white van stopped while a black sports car crosses","caption":"Timing Safe Stops: Score 3","kind":"screenshot"},
+    {"id":"trapiko-busy-junction","src":"/assets/aistudio/Screenshot_2026-12-20-04-32-02-686_com.HuckStudip.Trapiko_a0084487.jpg","alt":"Trapiko gameplay featuring two yellow taxis, a white van, and a sports car at red signals","caption":"Busy Intersection Control","kind":"screenshot"},
+    {"id":"trapiko-active-crossing","src":"/assets/aistudio/Screenshot_2026-12-20-04-32-08-656_com.HuckStudip.Trapiko_edab6035.jpg","alt":"Trapiko gameplay with a sports car clearing the center past stopped traffic","caption":"Safe Traffic Flow: Score 5","kind":"screenshot"}
   ]'::jsonb,
   NULL,
-  ARRAY['Mobile Game', 'Android', '2D Traffic Simulation', 'Touch Controls', 'Score System'],
+  ARRAY['Mobile Game', 'Android', '2D Traffic Sim', 'Touch Controls', 'Score System'],
   ARRAY['trapiko', 'traffic', 'simulator', 'mobile', 'android', 'solo developer', '2D', 'top-down', 'intersection', 'high score', 'Filipino'],
   'Solo Game Developer',
   ARRAY[
-    'Developed the entire mobile traffic simulator solo from gameplay logic to UI and score tracking.',
-    'Built intersecting road layouts with interactive red stop-signal nodes controlling vehicle flow.',
-    'Implemented vehicle spawning and movement across multiple car types including taxis, vans, pickup trucks, and sports cars.',
-    'Created the splash screen, main menu (Play, Credits, Quit), pause control, and persistent Score / Best score HUD.'
+    'Built the whole Android game solo, from gameplay logic to menus and score saving.',
+    'Created crossing roads with tappable red stop signals to control traffic.',
+    'Added vehicle spawns for taxis, vans, pickup trucks, and sports cars.',
+    'Made the splash screen, main menu, pause button, and saved Score and Best HUD.'
   ],
   ARRAY[
-    'Shipped a complete Android mobile build (v1.0) as the sole developer.',
-    'Designed clear top-down road readability with high-contrast red stop signals and instant score feedback.',
-    'Added personal best tracking encouraging safer, longer collision-free runs.'
+    'Finished and packaged a full Android build (v1.0) on my own.',
+    'Made roads and red stop signals clear to read at a glance.',
+    'Saved personal best scores to keep players trying for safer runs.'
   ],
-  'Balance simultaneous multi-road intersections, varied vehicle traffic, and responsive stop-and-go tap controls on mobile screens so players can maintain safe flow without accidental crashes.',
+  'Balancing several crossing lanes, different vehicle types, and quick tap controls on a phone screen.',
   ARRAY[
-    'Top-down intersecting lane system with interactive signal nodes halting and releasing approaching vehicles.',
-    'Multi-vehicle traffic loop tracking safe passage scoring alongside persistent best-score records.',
-    'Touch-friendly mobile landscape layout covering splash, main menu, pause, and gameplay HUD states.'
+    'Top down crossing lane setup with tappable signal points that stop and release cars.',
+    'Traffic loop tracking safe crossings along with saved best scores.',
+    'Landscape phone layout covering splash screen, menu, pause, and game HUD.'
   ],
-  ARRAY['Traffic Control Gameplay', 'Multi-Lane Intersections', 'Android Mobile Build (v1.0)'],
+  ARRAY['Traffic Control Gameplay', 'Crossing Lanes', 'Android Mobile Build (v1.0)'],
   '[{"label":"Platform","value":"Android Mobile"},{"label":"Genre","value":"Traffic Simulator"},{"label":"Role","value":"Solo Developer"}]'::jsonb,
   '16:9',
   '2024',
@@ -679,43 +679,43 @@ VALUES
 (
   'QuRE',
   'qure',
-  'Quiz and reviewer web platform for BS EMC students',
-  'A team-developed quiz and reviewer web system for BS Entertainment and Multimedia Computing (BSEMC) students—enabling teachers to create quizzes, students to take subject-based assessments, and learners to browse interactive course reviewers.',
+  'Quiz and reviewer website for BS EMC students',
+  'A quiz and study reviewer website built by our team for BS Entertainment and Multimedia Computing students. Teachers can create quizzes, students can answer by subject, and everyone can browse course reviewers.',
   'Web Development',
   '/assets/aistudio/Q__2__154402b1.png',
   '[
-    {"id":"qure-cover","src":"/assets/aistudio/Q__2__154402b1.png","alt":"QuRE official logo — Quiz and Reviewer for EMC Students","caption":"Official QuRE Logo","kind":"cover"},
-    {"id":"qure-hero","src":"/assets/aistudio/Screenshot_2026-12-20_031245_04176d24.png","alt":"QuRE landing page hero banner introducing the quiz and reviewer site for BSEMC students","caption":"Landing Page — QuRE Hero Banner","kind":"screenshot"},
-    {"id":"qure-start-learning","src":"/assets/aistudio/Screenshot_2026-12-20_031305_12b99a77.png","alt":"Start Learning cards for Quiz Maker, Take Quiz, and Reviewer","caption":"Start Learning — Core Platform Modules","kind":"screenshot"},
-    {"id":"qure-why","src":"/assets/aistudio/Screenshot_2026-12-20_031316_88c2bff7.png","alt":"Why QuRE section highlighting Accessibility, Engagement, Comprehensive, Customization, and Analytics","caption":"Why QuRE? — Platform Highlights","kind":"screenshot"},
-    {"id":"qure-faqs","src":"/assets/aistudio/Screenshot_2026-12-20_031328_968c58b3.png","alt":"QuRE FAQs section answering questions about quiz creation and student access","caption":"FAQs & Platform Footer","kind":"screenshot"},
-    {"id":"qure-quiz-maker","src":"/assets/aistudio/Screenshot_2026-12-20_031337_2e448736.png","alt":"Create or Edit Your Quiz form with quiz title, subject selector, and number of questions","caption":"Quiz Maker — Create or Edit Your Quiz","kind":"screenshot"},
-    {"id":"qure-take-quiz","src":"/assets/aistudio/Screenshot_2026-12-20_031359_c0d1df2c.png","alt":"Choose a Subject to Take a Quiz screen with Computer Programming, Usability HCI, and Web Systems","caption":"Take Quiz — Subject Selection","kind":"screenshot"},
-    {"id":"qure-reviewer","src":"/assets/aistudio/Screenshot_2026-12-20_031414_65ef26cb.png","alt":"Three-column interactive reviewer listing Programming, Usability HCI, and Web Development lessons","caption":"Reviewer — Subject & Lesson Directory","kind":"screenshot"},
-    {"id":"qure-reviewer-detail","src":"/assets/aistudio/Screenshot_2026-12-20_031424_83d1d67a.png","alt":"Expanded reviewer panel showing Usability, HCI and User Interaction Design subtopics","caption":"Reviewer — Expanded Lesson Details","kind":"screenshot"}
+    {"id":"qure-cover","src":"/assets/aistudio/Q__2__154402b1.png","alt":"QuRE official logo: Quiz and Reviewer for EMC Students","caption":"Official QuRE Logo","kind":"cover"},
+    {"id":"qure-hero","src":"/assets/aistudio/Screenshot_2026-12-20_031245_04176d24.png","alt":"QuRE landing page introducing the quiz and reviewer site for BSEMC students","caption":"Landing Page: QuRE Hero Banner","kind":"screenshot"},
+    {"id":"qure-start-learning","src":"/assets/aistudio/Screenshot_2026-12-20_031305_12b99a77.png","alt":"Start Learning cards for Quiz Maker, Take Quiz, and Reviewer","caption":"Start Learning: Main Modules","kind":"screenshot"},
+    {"id":"qure-why","src":"/assets/aistudio/Screenshot_2026-12-20_031316_88c2bff7.png","alt":"Why QuRE section showing key platform highlights","caption":"Why QuRE?: Highlights","kind":"screenshot"},
+    {"id":"qure-faqs","src":"/assets/aistudio/Screenshot_2026-12-20_031328_968c58b3.png","alt":"QuRE FAQs section answering questions about quiz creation and access","caption":"FAQs & Footer","kind":"screenshot"},
+    {"id":"qure-quiz-maker","src":"/assets/aistudio/Screenshot_2026-12-20_031337_2e448736.png","alt":"Create or Edit Your Quiz form with title, subject picker, and question count","caption":"Quiz Maker: Create or Edit Quiz","kind":"screenshot"},
+    {"id":"qure-take-quiz","src":"/assets/aistudio/Screenshot_2026-12-20_031359_c0d1df2c.png","alt":"Choose a Subject to Take a Quiz screen with core BSEMC subjects","caption":"Take Quiz: Choose Subject","kind":"screenshot"},
+    {"id":"qure-reviewer","src":"/assets/aistudio/Screenshot_2026-12-20_031414_65ef26cb.png","alt":"Three column reviewer listing Programming, Usability HCI, and Web Development lessons","caption":"Reviewer: Subject Directory","kind":"screenshot"},
+    {"id":"qure-reviewer-detail","src":"/assets/aistudio/Screenshot_2026-12-20_031424_83d1d67a.png","alt":"Expanded reviewer panel showing Usability, HCI, and Interaction Design topics","caption":"Reviewer: Lesson Details","kind":"screenshot"}
   ]'::jsonb,
   NULL,
   ARRAY['Web System', 'Backend Development', 'Quiz & Reviewer Data', 'Netlify'],
   ARRAY['qure', 'quiz', 'reviewer', 'backend', 'team project', 'BSEMC', 'education', 'web system', 'netlify', 'programming', 'HCI', 'web development'],
   'Backend Developer',
   ARRAY[
-    'Served as Backend Developer for the team-built QuRE quiz and reviewer web system.',
-    'Handled backend logic and data workflows powering quiz creation, subject filtering, and question storage.',
-    'Integrated backend data handling with frontend forms and reviewer views built by the team.',
-    'Collaborated on testing, debugging, and deploying the live web application to Netlify.'
+    'Worked as Backend Developer for the team built QuRE website.',
+    'Handled backend logic for creating quizzes, sorting subjects, and saving questions.',
+    'Connected backend data to the forms and reviewer pages built by my teammates.',
+    'Helped test, fix bugs, and deploy the live site on Netlify.'
   ],
   ARRAY[
-    'Enabled instructors and quiz creators to configure quiz titles, target subjects, and question counts via the Quiz Maker.',
-    'Powered subject-based quiz selection across Computer Programming, Usability/HCI, and Web Systems & Technologies.',
-    'Backed the 3-column interactive Reviewer with structured lessons, summaries, and subtopic breakdowns.'
+    'Made it easy for instructors to set quiz titles, subjects, and question counts in Quiz Maker.',
+    'Powered subject quizzes across Computer Programming, Usability and HCI, and Web Systems.',
+    'Supplied structured lessons and subtopics for the 3 column Reviewer page.'
   ],
-  'Support reliable quiz creation, subject-based quiz delivery, and structured course reviewer data across Computer Programming, Usability/HCI, and Web Systems in a shared team web application.',
+  'Keeping quiz creation, subject filtering, and lesson reviewer data organized across Programming, Usability and HCI, and Web Systems.',
   ARRAY[
-    'Web application organized around three core modules: Quiz Maker, Take Quiz, and Interactive Reviewer.',
-    'Subject-based data structure grouping quizzes and study lessons across core BSEMC courses.',
+    'Organized around three main parts: Quiz Maker, Take Quiz, and Reviewer.',
+    'Subject based data layout grouping quizzes and lessons for core BSEMC classes.',
     'Hosted live on Netlify at quresystem.netlify.app.'
   ],
-  ARRAY['Backend Logic & Data Flow', 'Quiz Maker & Assessment System', 'Live Web Deployment'],
+  ARRAY['Backend Logic & Data', 'Quiz Maker System', 'Live Web Deployment'],
   '[{"label":"Role","value":"Backend Developer"},{"label":"Project Type","value":"Team Web System"},{"label":"Hosting","value":"Netlify"}]'::jsonb,
   '16:9',
   '2024',
@@ -732,47 +732,47 @@ VALUES
 (
   'Set the Table',
   'set-the-table',
-  'Interactive culinary & FBS table-setting web game for Grade 12 TVL students',
-  'A client-commissioned interactive web-based learning game that helps Grade 12 TVL hospitality students practice American, Russian, and French table settings—complete with user accounts, database persistence, offline practice mode, light/dark themes, and downloadable builds.',
+  'Interactive table setting web game for Grade 12 hospitality students',
+  'A client web game built to help Grade 12 TVL hospitality students practice American, Russian, and French table setups. It includes user accounts, saved scores, offline practice, light and dark modes, and downloadable builds.',
   'Self-Commissioned Web Games',
   '/assets/aistudio/Screenshot_2026-12-20_030403_cfdbafaa.png',
   '[
-    {"id":"set-the-table-cover","src":"/assets/aistudio/Screenshot_2026-12-20_030403_cfdbafaa.png","alt":"Set the Table light mode learning studio home screen","caption":"Light Mode — Learning Studio Home","kind":"cover"},
-    {"id":"set-the-table-dark-home","src":"/assets/aistudio/Screenshot_2026-12-20_030645_86b6c5ae.png","alt":"Set the Table dark mode learning studio home screen","caption":"Dark Mode — Learning Studio Home","kind":"screenshot"},
-    {"id":"set-the-table-gameplay","src":"/assets/aistudio/Screenshot_2026-12-20_030511_bed2cebd.png","alt":"American table active drag-and-drop placement with 13 dining items","caption":"American Table — Active Placement Gameplay","kind":"screenshot"},
-    {"id":"set-the-table-empty","src":"/assets/aistudio/Screenshot_2026-12-20_030441_205cb473.png","alt":"Empty service table ready for dragging and placing dining materials","caption":"Empty Service Table & Dining Materials","kind":"screenshot"},
-    {"id":"set-the-table-explore","src":"/assets/aistudio/Screenshot_2026-12-20_030411_414eef5a.png","alt":"Explore Each Table Setup interactive study sandbox highlighting the show plate","caption":"Explore Each Table Setup Sandbox","kind":"screenshot"},
-    {"id":"set-the-table-quiz","src":"/assets/aistudio/Screenshot_2026-12-20_030424_501742da.png","alt":"Quick Table Check warm-up quiz asking about Russian dinner plate size","caption":"Quick Table Check Warm-Up Quiz","kind":"screenshot"},
-    {"id":"set-the-table-results","src":"/assets/aistudio/Screenshot_2026-12-20_030540_fd361cb9.png","alt":"Final results report showing 92 percent accuracy across American, Russian, and French tables","caption":"Final Results & Printable Report","kind":"screenshot"},
-    {"id":"set-the-table-auth","src":"/assets/aistudio/Screenshot_2026-12-20_030350_e7049a4e.png","alt":"Sign in and offline practice entry screen for Set the Table","caption":"Account Login & Offline Practice Mode","kind":"screenshot"}
+    {"id":"set-the-table-cover","src":"/assets/aistudio/Screenshot_2026-12-20_030403_cfdbafaa.png","alt":"Set the Table light mode home screen","caption":"Light Mode: Learning Studio Home","kind":"cover"},
+    {"id":"set-the-table-dark-home","src":"/assets/aistudio/Screenshot_2026-12-20_030645_86b6c5ae.png","alt":"Set the Table dark mode home screen","caption":"Dark Mode: Learning Studio Home","kind":"screenshot"},
+    {"id":"set-the-table-gameplay","src":"/assets/aistudio/Screenshot_2026-12-20_030511_bed2cebd.png","alt":"American table drag and drop placement with 13 dining items","caption":"American Table: Active Placement","kind":"screenshot"},
+    {"id":"set-the-table-empty","src":"/assets/aistudio/Screenshot_2026-12-20_030441_205cb473.png","alt":"Empty dining table ready for placing plates and cutlery","caption":"Empty Table & Dining Items","kind":"screenshot"},
+    {"id":"set-the-table-explore","src":"/assets/aistudio/Screenshot_2026-12-20_030411_414eef5a.png","alt":"Explore Each Table Setup study mode highlighting the show plate","caption":"Explore Table Setup Mode","kind":"screenshot"},
+    {"id":"set-the-table-quiz","src":"/assets/aistudio/Screenshot_2026-12-20_030424_501742da.png","alt":"Quick Table Check warm up quiz asking about Russian dinner plate size","caption":"Quick Table Check Warm Up Quiz","kind":"screenshot"},
+    {"id":"set-the-table-results","src":"/assets/aistudio/Screenshot_2026-12-20_030540_fd361cb9.png","alt":"Final results report showing 92 percent accuracy across all three table setups","caption":"Final Results & Printable Report","kind":"screenshot"},
+    {"id":"set-the-table-auth","src":"/assets/aistudio/Screenshot_2026-12-20_030350_e7049a4e.png","alt":"Sign in and offline practice screen for Set the Table","caption":"Login & Offline Practice Mode","kind":"screenshot"}
   ]'::jsonb,
   NULL,
-  ARRAY['Web App', 'Database', 'Cloudflare Workers', 'UI/UX Design', 'Drag-and-Drop Game'],
+  ARRAY['Web App', 'Database', 'Cloudflare Workers', 'UI/UX Design', 'Drag & Drop Game'],
   ARRAY['set the table', 'self-commissioned', 'client', 'web-based game', 'educational', 'hospitality', 'FBS', 'database', 'auth', 'offline mode', 'quiz', 'table setting', 'Cloudflare'],
   'Solo Programmer & Web Designer (Excl. Art)',
   ARRAY[
-    'Served as solo programmer, implementing all game logic, drag-and-drop interactions, countdown timers, accuracy scoring, and database integration.',
-    'Designed the web UI/UX end to end—including light and dark studio themes, authentication screens, study sandbox, warm-up quiz, and printable results reports (excluding custom illustrations/art).',
-    'Built account sign-in/sign-up, database-backed attempt history, offline practice fallback, and downloadable distribution access.',
-    'Deployed and shipped the live web application on Cloudflare Workers at table-setup.gameee.workers.dev.'
+    'Worked as solo programmer, building all game rules, drag and drop controls, timers, scoring, and database features.',
+    'Designed the web UI from start to finish, including light and dark themes, login screens, study mode, warm up quiz, and printable reports (custom art made separately).',
+    'Added sign in and sign up accounts, saved attempt history, offline practice mode, and download links.',
+    'Deployed the live app on Cloudflare Workers at table-setup.gameee.workers.dev.'
   ],
   ARRAY[
-    'Delivered a complete self-commissioned client web game from architecture to live deployment as the solo developer and web designer.',
-    'Implemented drag-and-drop and tap-to-place 2D table setups across American, Russian, and French formal service styles.',
-    'Created the Explore Tables study sandbox with animated course-order playback, quick-jump highlights, and a 7-item Quick Table Check warm-up quiz.',
-    'Engineered final accuracy evaluation, attempt saving, and printable/exportable student reports tracking time, tries, and per-table scores.'
+    'Shipped a complete client web game from planning to live launch as the only developer and web designer.',
+    'Built drag and drop and tap to place 2D setups for American, Russian, and French tables.',
+    'Made the Explore Tables study mode with animated placement steps and a 7 item warm up quiz.',
+    'Added accuracy grading, saved history, and printable student reports showing time, tries, and scores.'
   ],
-  'Turn formal DepEd Food & Beverage Services (FBS) table-setting competencies into an intuitive drag-and-drop browser game with persistent student progress, accurate placement validation, and seamless offline-to-online practice.',
+  'Turning DepEd Food and Beverage Services lessons into an easy drag and drop browser game with accurate checks, saved progress, and smooth offline practice.',
   ARRAY[
-    'Client-commissioned web application deployed via Cloudflare Workers with downloadable offline practice mode.',
-    'Database-backed user accounts, authentication flows, and persistent attempt records.',
-    '2D grid-based drag-and-drop placement engine supporting rotation, undo/clear controls, and scoring across 6 dining material categories.'
+    'Client web app hosted on Cloudflare Workers with a downloadable offline practice option.',
+    'Database backed user accounts, login flow, and saved attempt history.',
+    '2D grid placement system with rotation, undo and clear buttons, and checks across 6 item groups.'
   ],
-  ARRAY['Full-Stack Web Game', 'UI/UX & Theme Design', 'Database & Auth', 'Live Deployment'],
+  ARRAY['Full Web Game', 'UI/UX & Themes', 'Database & Login', 'Live Deployment'],
   '[{"label":"Commission","value":"Client Work"},{"label":"Role","value":"Solo Dev & Designer"},{"label":"Backend","value":"Auth + Database"}]'::jsonb,
   '16:9',
   '2026',
-  'Self-Commissioned Client Work · Live Web App & Database',
+  'Client Commission · Live Web App & Database',
   NULL,
   'View GitHub',
   'https://table-setup.gameee.workers.dev/',
@@ -781,6 +781,56 @@ VALUES
   false,
   true,
   14
+),
+(
+  'Don''t Pawl Down',
+  'dont-pawl-down',
+  '4 player online bamboo climbing race in 2D pixel art by 00:00 Studio',
+  'A lively 2D online multiplayer bamboo climbing race for up to 4 players. Climb swaying bamboo poles, dodge descending spiders, throw rocks or bamboo at rivals to slow them down, and race to reach the finish flags first. Matches run for 3, 5, or 7 rounds with Sudden Death tiebreakers.',
+  'Online Multiplayer Games',
+  '/assets/itch/dont-pawl-down-cover.png',
+  '[
+    {"id":"dont-pawl-down-cover","src":"/assets/itch/dont-pawl-down-cover.png","alt":"Don''t Pawl Down title cover artwork","caption":"Don''t Pawl Down · Official Cover","kind":"cover"},
+    {"id":"dont-pawl-down-shot-1","src":"/assets/aistudio/image_cde978a7.png","alt":"Don''t Pawl Down Round 1 start screen showing four swaying bamboo stalks, sap traps, progress bar, and controls","caption":"Round 1 Start: Bamboo Poles & Sap Traps","kind":"screenshot"},
+    {"id":"dont-pawl-down-shot-2","src":"/assets/aistudio/image_5a6d9522.png","alt":"Don''t Pawl Down Round 2 finish showing a player bear reaching the checkered flags and winning the round","caption":"Round 2 Finish: Race to the Flags","kind":"screenshot"},
+    {"id":"dont-pawl-down-shot-3","src":"/assets/aistudio/image_f4293453.png","alt":"Don''t Pawl Down Round 3 winner screen displaying Winner: Stg with Play again and Main Menu buttons","caption":"Round 3 Results: Match Winner Screen","kind":"screenshot"}
+  ]'::jsonb,
+  'https://youtu.be/xXMKW9fvI2I',
+  ARRAY['Online Multiplayer', 'Networking', '2D Pixel Art', 'Web & PC', 'Gameplay Programming'],
+  ARRAY['dont pawl down', 'pawl', 'bear', 'bamboo', 'climbing', 'race', 'pixel art', 'online multiplayer', 'multiplayer', 'networking', 'project lead', 'programmer', '00:00 studio', 'midnightstudiooo', 'itch', 'web', 'pc', 'browser', '2d', '4 players'],
+  'Project Lead, Programmer & Networking',
+  ARRAY[
+    'Project Lead: Guided the team, planned the game scope, and helped bring 00:00 Studio through development and release.',
+    'Programmer: Built core gameplay systems alongside Franciz Despi, Orvik Samuel Flores, and Eric John Lara.',
+    'Networking: Set up online multiplayer lobbies, room codes, matchmaking, and live race sync alongside Orvik Samuel Flores.'
+  ],
+  ARRAY[
+    'Online lobbies for up to 4 players with public rooms, private room codes, and matchmaking with friends.',
+    'Bending bamboo physics where each pole sways as bears climb, switch sides, jump across poles, and dash upward.',
+    'Throw and sabotage mechanics with rocks and bamboo, 3 life tumble resets, descending spiders, and slippery sap traps.',
+    'Floating bubble power ups for Speed Boost (plus dash reset), Shield, and Ammo Refill.',
+    'Round voting (3, 5, or 7 rounds), live climb progress bar, Sudden Death tiebreakers, and keyboard plus mouse controls (W/S or arrows to climb, A/D to switch or jump, Shift + W/S or Space to dash, Mouse click to aim and throw, Esc for settings).',
+    'Made with 00:00 Studio: Orvik Samuel Flores (Assistant Leader, Programmer, Networking), Franciz Despi and Eric John Lara (Programmers), John Rich Adante and Steve Nash Alcantara (UI), Michaella Abias and Leian Faith Naval (Sound Artists), Adrian Rabosa (Pixel Artist and Animator), Steve Nash Alcantara and Axel Jay Nacor (Pixel Artists).'
+  ],
+  'Keeping swaying bamboo physics, climbing and jumping controls, throwable sabotage, hazards, power ups, and round voting synced smoothly for up to 4 online players.',
+  ARRAY[
+    'Online multiplayer networking supporting public or private lobbies, room code joining, matchmaking, and live race progress.',
+    '2D bending bamboo physics, bear movement, vertical dash, throwable projectiles, descending spiders, and sap slip traps.',
+    'Round voting state machine handling 3, 5, or 7 round matches, score tracking, and Sudden Death tiebreakers.'
+  ],
+  ARRAY['Online Multiplayer Build', 'Networking & Lobbies', 'Web & PC Builds'],
+  '[{"label":"Platforms","value":"Web & PC"},{"label":"Players","value":"Up to 4 Online"},{"label":"Studio","value":"00:00 Studio"}]'::jsonb,
+  '16:9',
+  'TBD',
+  'Web & PC · Made by 00:00 Studio · Up to 4 Players Online',
+  NULL,
+  'View GitHub',
+  'https://midnightstudiooo.itch.io/dont-pawl-down',
+  'Play on Itch.io',
+  'Completed',
+  false,
+  true,
+  15
 )
 ON CONFLICT (slug) DO UPDATE SET
   title = EXCLUDED.title,
@@ -789,6 +839,7 @@ ON CONFLICT (slug) DO UPDATE SET
   category = EXCLUDED.category,
   thumbnail_url = EXCLUDED.thumbnail_url,
   gallery_images = EXCLUDED.gallery_images,
+  video_url = EXCLUDED.video_url,
   technologies = EXCLUDED.technologies,
   keywords = EXCLUDED.keywords,
   role = EXCLUDED.role,
@@ -816,30 +867,30 @@ INSERT INTO public.skills (
   related_project_slugs, icon, display_order, published
 )
 VALUES
-('Unity Engine (2D & 3D)', 'Game Development', '01', 'Gameplay programming, local multiplayer, mobile builds, and optimization.', 'Building responsive controllers, multi-gamepad couch co-op systems, and cross-platform Unity builds for PC, WebGL, Android, and iOS.', 'Gameplay loops, physics tuning, scene architecture, and build pipelines', ARRAY['tabi-tabi-po', 'tagapagbantay-shadow-swap', 'whos-the-tagger', 'get-iced', 'holen', 'the-bogaman'], 'gamepad-2', 1, true),
-('Local Multiplayer & Gamepad', 'Game Development', '01', 'Gameplay programming, local multiplayer, mobile builds, and optimization.', 'Building responsive controllers, multi-gamepad couch co-op systems, and cross-platform Unity builds for PC, WebGL, Android, and iOS.', 'Shared-screen co-op input mapping and 2–4 player controller sync', ARRAY['tabi-tabi-po', 'whos-the-tagger', 'get-iced'], 'users', 2, true),
-('Mobile Game Development', 'Game Development', '01', 'Gameplay programming, local multiplayer, mobile builds, and optimization.', 'Building responsive controllers, multi-gamepad couch co-op systems, and cross-platform Unity builds for PC, WebGL, Android, and iOS.', 'Android & iOS deployment, camera input handling, and touch UX', ARRAY['my-signpal', 'trapiko'], 'smartphone', 3, true),
-('Debugging & Optimization', 'Game Development', '01', 'Gameplay programming, local multiplayer, mobile builds, and optimization.', 'Building responsive controllers, multi-gamepad couch co-op systems, and cross-platform Unity builds for PC, WebGL, Android, and iOS.', 'Profiling frame times and resolving physics, input, and UI edge cases', ARRAY['tabi-tabi-po', 'daldal', 'get-iced', 'my-signpal', 'the-last-survivor'], 'gauge', 4, true),
+('Unity Engine (2D & 3D)', 'Game Development', '01', 'Gameplay coding, local multiplayer, mobile builds, and tuning.', 'Building smooth controls, couch co op support, and Unity builds for PC, browser, Android, and iOS.', 'Gameplay loops, physics tuning, scene setup, and game builds', ARRAY['tabi-tabi-po', 'tagapagbantay-shadow-swap', 'whos-the-tagger', 'get-iced', 'holen', 'the-bogaman'], 'gamepad-2', 1, true),
+('Local Multiplayer & Gamepad', 'Game Development', '01', 'Gameplay coding, local multiplayer, mobile builds, and tuning.', 'Building smooth controls, couch co op support, and Unity builds for PC, browser, Android, and iOS.', 'Shared screen co op controls and 2 to 4 player gamepad sync', ARRAY['tabi-tabi-po', 'whos-the-tagger', 'get-iced'], 'users', 2, true),
+('Mobile Game Development', 'Game Development', '01', 'Gameplay coding, local multiplayer, mobile builds, and tuning.', 'Building smooth controls, couch co op support, and Unity builds for PC, browser, Android, and iOS.', 'Android and iOS builds, camera input, and touch friendly menus', ARRAY['my-signpal', 'trapiko'], 'smartphone', 3, true),
+('Debugging & Optimization', 'Game Development', '01', 'Gameplay coding, local multiplayer, mobile builds, and tuning.', 'Building smooth controls, couch co op support, and Unity builds for PC, browser, Android, and iOS.', 'Fixing frame drops, physics bugs, input issues, and UI glitches', ARRAY['tabi-tabi-po', 'daldal', 'get-iced', 'my-signpal', 'the-last-survivor'], 'gauge', 4, true),
 
-('C#', 'Programming', '02', 'Object-oriented game systems alongside scripting and web engineering.', 'Writing clean, maintainable C# gameplay code backed by foundational fluency in C++, JavaScript, TypeScript, and Python.', 'Primary Unity language for character controllers, UI managers, and game state', ARRAY['tabi-tabi-po', 'tagapagbantay-shadow-swap', 'whos-the-tagger', 'my-signpal', 'get-iced'], 'code-2', 1, true),
-('C++', 'Programming', '02', 'Object-oriented game systems alongside scripting and web engineering.', 'Writing clean, maintainable C# gameplay code backed by foundational fluency in C++, JavaScript, TypeScript, and Python.', 'Core systems programming fundamentals, data structures, and game logic', ARRAY['get-iced', 'whos-the-tagger'], 'cpu', 2, true),
-('JavaScript & TypeScript', 'Programming', '02', 'Object-oriented game systems alongside scripting and web engineering.', 'Writing clean, maintainable C# gameplay code backed by foundational fluency in C++, JavaScript, TypeScript, and Python.', 'Type-safe React applications, interactive filtering, and frontend state flow', ARRAY['set-the-table', 'qure'], 'braces', 3, true),
-('Python', 'Programming', '02', 'Object-oriented game systems alongside scripting and web engineering.', 'Writing clean, maintainable C# gameplay code backed by foundational fluency in C++, JavaScript, TypeScript, and Python.', 'Scripting, MediaPipe vision prototyping, and utility automation', ARRAY['my-signpal'], 'terminal', 4, true),
+('C#', 'Programming', '02', 'Clean game code plus scripting and web languages.', 'Writing readable C# game scripts backed by hands on work with C++, JavaScript, TypeScript, and Python.', 'Main language I use in Unity for movement, UI, and game rules', ARRAY['tabi-tabi-po', 'tagapagbantay-shadow-swap', 'whos-the-tagger', 'my-signpal', 'get-iced'], 'code-2', 1, true),
+('C++', 'Programming', '02', 'Clean game code plus scripting and web languages.', 'Writing readable C# game scripts backed by hands on work with C++, JavaScript, TypeScript, and Python.', 'Core programming basics, data structures, and game logic', ARRAY['get-iced', 'whos-the-tagger'], 'cpu', 2, true),
+('JavaScript & TypeScript', 'Programming', '02', 'Clean game code plus scripting and web languages.', 'Writing readable C# game scripts backed by hands on work with C++, JavaScript, TypeScript, and Python.', 'Building interactive React apps, filters, and frontend logic', ARRAY['set-the-table', 'qure'], 'braces', 3, true),
+('Python', 'Programming', '02', 'Clean game code plus scripting and web languages.', 'Writing readable C# game scripts backed by hands on work with C++, JavaScript, TypeScript, and Python.', 'Quick scripts, MediaPipe hand tracking tests, and small tools', ARRAY['my-signpal'], 'terminal', 4, true),
 
-('React & Tailwind CSS', 'Web Development', '03', 'Responsive frontend architecture, UI/UX systems, and accessible interfaces.', 'Translating game-inspired tactile feedback into clean, responsive web experiences and intuitive HUD/menu architecture.', 'Modular component architecture, responsive CSS grids, and design tokens', ARRAY['set-the-table'], 'layout', 1, true),
-('UI/UX Design & Implementation', 'Web Development', '03', 'Responsive frontend architecture, UI/UX systems, and accessible interfaces.', 'Translating game-inspired tactile feedback into clean, responsive web experiences and intuitive HUD/menu architecture.', 'In-game menus, HUD clarity, and accessible web layouts (WCAG AA)', ARRAY['set-the-table', 'tagapagbantay-shadow-swap', 'my-signpal', 'rolling-late'], 'sparkles', 2, true),
-('Motion & Micro-Interactions', 'Web Development', '03', 'Responsive frontend architecture, UI/UX systems, and accessible interfaces.', 'Translating game-inspired tactile feedback into clean, responsive web experiences and intuitive HUD/menu architecture.', 'Hardware-accelerated transitions and reduced-motion compliance', ARRAY['set-the-table'], 'activity', 3, true),
-('MediaPipe Integration', 'Web Development', '03', 'Responsive frontend architecture, UI/UX systems, and accessible interfaces.', 'Translating game-inspired tactile feedback into clean, responsive web experiences and intuitive HUD/menu architecture.', 'Bridging real-time computer-vision hand landmarks with interactive UI', ARRAY['my-signpal'], 'hand', 4, true),
+('React & Tailwind CSS', 'Web Development', '03', 'Responsive websites, clear UI, and easy to use layouts.', 'Bringing the crisp feel of good game menus into fast, clean websites and dashboards.', 'Reusable UI components, clean responsive grids, and styling', ARRAY['set-the-table'], 'layout', 1, true),
+('UI/UX Design & Building', 'Web Development', '03', 'Responsive websites, clear UI, and easy to use layouts.', 'Bringing the crisp feel of good game menus into fast, clean websites and dashboards.', 'Clear game menus, readable HUDs, and accessible web layouts', ARRAY['set-the-table', 'tagapagbantay-shadow-swap', 'my-signpal', 'rolling-late'], 'sparkles', 2, true),
+('Motion & Small Animations', 'Web Development', '03', 'Responsive websites, clear UI, and easy to use layouts.', 'Bringing the crisp feel of good game menus into fast, clean websites and dashboards.', 'Smooth transitions that respect reduced motion settings', ARRAY['set-the-table'], 'activity', 3, true),
+('MediaPipe Integration', 'Web Development', '03', 'Responsive websites, clear UI, and easy to use layouts.', 'Bringing the crisp feel of good game menus into fast, clean websites and dashboards.', 'Connecting live hand landmark tracking to interactive UI', ARRAY['my-signpal'], 'hand', 4, true),
 
-('Autodesk Maya', '3D Modeling & Design', '04', '3D asset modelling, level design, prototyping, and GDD authoring.', 'Shaping cohesive player journeys from written Game Design Documents and Autodesk Maya assets to structured playtesting.', '3D prop modelling, clean topology, and game-ready asset preparation', ARRAY['get-iced', 'whos-the-tagger'], 'box', 1, true),
-('Game & Level Design', '3D Modeling & Design', '04', '3D asset modelling, level design, prototyping, and GDD authoring.', 'Shaping cohesive player journeys from written Game Design Documents and Autodesk Maya assets to structured playtesting.', '2D & 3D stage pacing, obstacle cadence, and mechanic onboarding', ARRAY['tabi-tabi-po', 'tagapagbantay-shadow-swap', 'daldal', 'get-iced', 'holen', 'rolling-late'], 'map', 2, true),
-('Prototyping & GDDs', '3D Modeling & Design', '04', '3D asset modelling, level design, prototyping, and GDD authoring.', 'Shaping cohesive player journeys from written Game Design Documents and Autodesk Maya assets to structured playtesting.', 'Rapid vertical slices and clear game design documentation', ARRAY['tabi-tabi-po', 'tagapagbantay-shadow-swap', 'the-bogaman'], 'file-text', 3, true),
-('Playtesting & Iteration', '3D Modeling & Design', '04', '3D asset modelling, level design, prototyping, and GDD authoring.', 'Shaping cohesive player journeys from written Game Design Documents and Autodesk Maya assets to structured playtesting.', 'Observing live player sessions and tuning feel from feedback', ARRAY['tabi-tabi-po', 'tagapagbantay-shadow-swap', 'whos-the-tagger'], 'sliders', 4, true),
+('Autodesk Maya', '3D Modeling & Design', '04', '3D props, level design, prototypes, and game design docs.', 'Taking games from written ideas and Maya models through hands on playtesting.', '3D prop modeling, clean shapes, and game ready assets', ARRAY['get-iced', 'whos-the-tagger'], 'box', 1, true),
+('Game & Level Design', '3D Modeling & Design', '04', '3D props, level design, prototypes, and game design docs.', 'Taking games from written ideas and Maya models through hands on playtesting.', '2D and 3D level flow, obstacle timing, and teaching mechanics', ARRAY['tabi-tabi-po', 'tagapagbantay-shadow-swap', 'daldal', 'get-iced', 'holen', 'rolling-late'], 'map', 2, true),
+('Prototyping & GDDs', '3D Modeling & Design', '04', '3D props, level design, prototypes, and game design docs.', 'Taking games from written ideas and Maya models through hands on playtesting.', 'Quick playable tests and clear game design documents', ARRAY['tabi-tabi-po', 'tagapagbantay-shadow-swap', 'the-bogaman'], 'file-text', 3, true),
+('Playtesting & Tuning', '3D Modeling & Design', '04', '3D props, level design, prototypes, and game design docs.', 'Taking games from written ideas and Maya models through hands on playtesting.', 'Watching real players and improving game feel from feedback', ARRAY['tabi-tabi-po', 'tagapagbantay-shadow-swap', 'whos-the-tagger'], 'sliders', 4, true),
 
-('Git & GitHub', 'Development Tools', '05', 'Version control, IDEs, and playable distribution pipelines.', 'Collaborating smoothly in team repositories and publishing playable builds for community feedback.', 'Branching workflows, team collaboration, and repository hygiene', ARRAY['tabi-tabi-po', 'tagapagbantay-shadow-swap', 'my-signpal', 'get-iced'], 'git-branch', 1, true),
-('Visual Studio & VS Code', 'Development Tools', '05', 'Version control, IDEs, and playable distribution pipelines.', 'Collaborating smoothly in team repositories and publishing playable builds for community feedback.', 'Debugging, refactoring, and multi-language C# / TypeScript development', ARRAY['tabi-tabi-po', 'set-the-table', 'qure'], 'code', 2, true),
-('Itch.io Publishing', 'Development Tools', '05', 'Version control, IDEs, and playable distribution pipelines.', 'Collaborating smoothly in team repositories and publishing playable builds for community feedback.', 'Packaging and releasing playable WebGL & Windows builds across 9 titles', ARRAY['tabi-tabi-po', 'tagapagbantay-shadow-swap', 'whos-the-tagger', 'get-iced', 'holen', 'rolling-late'], 'upload', 3, true),
-('Team Collaboration', 'Development Tools', '05', 'Version control, IDEs, and playable distribution pipelines.', 'Collaborating smoothly in team repositories and publishing playable builds for community feedback.', 'Coordinating code, art, and design milestones under competition deadlines', ARRAY['tabi-tabi-po', 'daldal', 'get-iced', 'my-signpal', 'qure'], 'users', 4, true)
+('Git & GitHub', 'Development Tools', '05', 'Version control, code editors, and publishing games online.', 'Working smoothly with teammates on GitHub and sharing playable builds for feedback.', 'Branches, teamwork, and keeping project repos tidy', ARRAY['tabi-tabi-po', 'tagapagbantay-shadow-swap', 'my-signpal', 'get-iced'], 'git-branch', 1, true),
+('Visual Studio & VS Code', 'Development Tools', '05', 'Version control, code editors, and publishing games online.', 'Working smoothly with teammates on GitHub and sharing playable builds for feedback.', 'Debugging and writing C# and TypeScript side by side', ARRAY['tabi-tabi-po', 'set-the-table', 'qure'], 'code', 2, true),
+('Itch.io Publishing', 'Development Tools', '05', 'Version control, code editors, and publishing games online.', 'Working smoothly with teammates on GitHub and sharing playable builds for feedback.', 'Packing and sharing browser and Windows builds for 9 titles', ARRAY['tabi-tabi-po', 'tagapagbantay-shadow-swap', 'whos-the-tagger', 'get-iced', 'holen', 'rolling-late'], 'upload', 3, true),
+('Teamwork', 'Development Tools', '05', 'Version control, code editors, and publishing games online.', 'Working smoothly with teammates on GitHub and sharing playable builds for feedback.', 'Lining up code, art, and design goals to hit deadlines', ARRAY['tabi-tabi-po', 'daldal', 'get-iced', 'my-signpal', 'qure'], 'users', 4, true)
 ON CONFLICT (category, name) DO UPDATE SET
   category_index = EXCLUDED.category_index,
   category_summary = EXCLUDED.category_summary,
@@ -855,16 +906,16 @@ INSERT INTO public.achievements (
 )
 SELECT * FROM (
   VALUES (
-    'Semifinalist — Young Creatives Challenge Season 3',
-    'Recognized among top creative entries while serving as Lead Game Programmer and Game Designer with full local gamepad co-op support.',
-    'Tabi Tabi Po (Couch Co-Op Multiplayer Game)',
+    'Semifinalist, Young Creatives Challenge Season 3',
+    'Picked among the top creative entries while I served as Lead Game Programmer and Game Designer with full local gamepad support.',
+    'Tabi Tabi Po (Couch Co Op Multiplayer Game)',
     'National Competition',
     '2025',
     2025,
     ARRAY[
-      'Directed gameplay engineering, shared-screen co-op synchronization, and multi-gamepad routing in Unity.',
-      'Authored core Game Design Document (GDD) and tuned encounter pacing through live playtest sessions.',
-      'Delivered a polished competition showcase build representing Filipino folklore-inspired game design.'
+      'Led gameplay coding, shared screen co op sync, and multi gamepad controls in Unity.',
+      'Wrote the Game Design Document and improved puzzle pacing through live playtests.',
+      'Shipped a polished competition build inspired by Filipino folklore.'
     ],
     '/assets/aistudio/Karl-Balaton_CV_Resume_6dac0108.pdf',
     'View Resume Verification (PDF)',
@@ -885,12 +936,12 @@ SELECT * FROM (
   (
     'Lead Game Programmer & Game Designer',
     'Tabi Tabi Po & Tagapagbantay Shadow Swap',
-    'Led gameplay programming, multi-level design, gamepad integration, and iterative playtesting across PC and multiplayer Unity projects.',
-    'Team & Independent Builds',
+    'Led gameplay coding, level design, controller setup, and playtesting across PC and multiplayer Unity games.',
+    'Team & Solo Builds',
     ARRAY[
-      'Built custom 2D platforming controllers, shadow-swap mechanics, and multi-level stage progressions.',
-      'Managed Git/GitHub collaboration workflows across engineering, design, and playtesting sprints.',
-      'Packaged and published 9 playable browser and Windows titles on Itch.io for external player feedback.'
+      'Built custom 2D platformer movement, shadow swap rules, and multi stage progression.',
+      'Managed Git and GitHub workflows across coding, design, and playtest rounds.',
+      'Published 9 playable browser and Windows games on Itch.io to gather player feedback.'
     ],
     'https://huckkk.itch.io',
     'Inspect Playable Builds on Itch.io',
@@ -902,14 +953,14 @@ SELECT * FROM (
     true
   ),
   (
-    'Mobile & Hand-Tracking Game Developer',
+    'Mobile & Hand Tracking Game Developer',
     'My SignPal (Unity · C# · MediaPipe)',
-    'Built a real-time sign language gesture recognition system with MediaPipe inside Unity for educational mobile gameplay.',
+    'Built live sign language gesture detection using MediaPipe inside Unity for a mobile learning game.',
     'Android & iOS',
     ARRAY[
-      'Connected MediaPipe hand-landmark inference directly with Unity C# gameplay verification states.',
-      'Designed clear gesture guidance UI/UX tailored for handheld Android and iOS screen proportions.',
-      'Optimized mobile camera polling and frame responsiveness for real-time educational feedback.'
+      'Connected MediaPipe hand tracking right into Unity C# gameplay checks.',
+      'Designed clear gesture guide screens sized for Android and iOS phones.',
+      'Improved mobile camera speed so learners get quick feedback while signing.'
     ],
     'https://github.com/huck10',
     'View GitHub Repositories',
@@ -934,11 +985,11 @@ SELECT * FROM (
     'Bicol State College of Applied Sciences and Technology',
     'B.S. in Entertainment & Multimedia Computing',
     'Major in Game Development',
-    'Expected graduation 2027. Coursework and studio projects spanning gameplay programming, UI/UX design, and 3D modelling.',
+    'Expected to graduate in 2027. Classes and team projects cover gameplay coding, UI/UX design, and 3D modeling.',
     'Naga City, Camarines Sur',
     ARRAY[
-      'Core focus in Unity gameplay engineering, C# / C++ systems, interactive UI/UX, and Autodesk Maya 3D modelling.',
-      'Active builder of team co-op games, 2D/3D platformers, and assistive computer-vision prototypes.'
+      'Main focus on Unity gameplay coding, C# and C++, UI/UX design, and 3D modeling in Autodesk Maya.',
+      'Hands on building team co op games, 2D and 3D platformers, and sign language learning tools.'
     ],
     '/assets/aistudio/Karl-Balaton_CV_Resume_6dac0108.pdf',
     'View Academic Resume (PDF)',
@@ -951,12 +1002,12 @@ SELECT * FROM (
   ),
   (
     'Pili National High School',
-    'Senior High School — General Academic Strand (GAS)',
+    'Senior High School, General Academic Strand (GAS)',
     NULL,
-    'Completed secondary academic foundation prior to specializing in Game Development.',
+    'Finished senior high school before focusing on Game Development in college.',
     'Pili, Camarines Sur',
     ARRAY[
-      'Developed foundational analytical, communication, and technical problem-solving skills before entering BS EMC.'
+      'Built study habits, teamwork, and problem solving skills before starting BS EMC.'
     ],
     NULL,
     NULL,

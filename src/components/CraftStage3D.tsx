@@ -57,7 +57,7 @@ const LANDMARKS: LandmarkSpec[] = [
     id: 'porta-mariae',
     label: 'Porta Mariae',
     tag: 'Marian Gate · 2010',
-    note: 'Triumphal three-portal arch welcoming pilgrims to Naga Metropolitan Cathedral. Punched with real ExtrudeGeometry arches and crowned by the 10-ft brass statue of Our Lady of Peñafrancia flanked by angels.',
+    note: 'A grand three arch gate welcoming visitors to Naga Metropolitan Cathedral, topped with the brass statue of Our Lady of Peñafrancia and two angels.',
     pinPos: [0, 4.9, -6.7],
     camPos: [5.8, 3.8, 0.2],
     camTarget: [0, 2.2, -6.7],
@@ -66,7 +66,7 @@ const LANDMARKS: LandmarkSpec[] = [
     id: 'cathedral',
     label: 'Naga Cathedral',
     tag: 'Church Complex',
-    note: 'St. John the Evangelist Metropolitan Cathedral framed directly behind the central Porta Mariae arch—Earthquake Baroque stone massing with twin belfries and weathered plaster walls.',
+    note: 'St. John the Evangelist Metropolitan Cathedral sits right behind the center arch of Porta Mariae, featuring stone walls and twin bell towers.',
     pinPos: [0, 5.2, -10.3],
     camPos: [-6.6, 5.8, -1.8],
     camTarget: [0, 2.4, -10.1],
@@ -74,8 +74,8 @@ const LANDMARKS: LandmarkSpec[] = [
   {
     id: 'barlin-st',
     label: 'Barlin Street',
-    tag: 'Heritage Corridor',
-    note: 'Connecting the church complex to the plaza: wide two-lane asphalt roadway bordered by terracotta-curbed shophouses, paired utility poles with longitudinal wires, and the seminary iron perimeter fence.',
+    tag: 'Heritage Street',
+    note: 'The road linking the cathedral to the plaza, lined with local shops, utility poles and wires, and the seminary iron fence.',
     pinPos: [5.2, 3.1, -1.2],
     camPos: [-6.8, 4.2, -3.5],
     camTarget: [2.6, 1.4, -1.2],
@@ -84,7 +84,7 @@ const LANDMARKS: LandmarkSpec[] = [
     id: 'plaza-barlin',
     label: 'Plaza Barlin Statue',
     tag: 'Msgr. Jorge Barlin',
-    note: 'Triangular traffic island at the Barlin–Arana fork honoring the first Filipino bishop. Features radial flared buttresses, historical marker, vintage iron lamps, planters, and the bronze statue facing the cathedral.',
+    note: 'The island plaza at the Barlin and Arana fork honoring the first Filipino bishop, with old style lamps, planters, a marker, and the bronze statue facing the church.',
     pinPos: [0, 3.45, 5.55],
     camPos: [-7.2, 4.2, -0.4],
     camTarget: [0, 1.35, 5.55],
@@ -93,7 +93,7 @@ const LANDMARKS: LandmarkSpec[] = [
     id: 'traffic-loop',
     label: 'Jeepney & Fork',
     tag: 'Street Loop',
-    note: 'Four evenly spaced vehicles—including a Filipino jeepney—cruise smoothly around Barlin Street and the Plaza Barlin fork. Click any vehicle to make it hop and honk.',
+    note: 'Four vehicles, including a Filipino jeepney, drive around Barlin Street and the plaza fork. Click any vehicle to make it hop and honk.',
     pinPos: [2.6, 1.35, 1.8],
     camPos: [11.5, 6.2, 1.5],
     camTarget: [0, 0.7, 2.8],
@@ -2139,13 +2139,13 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-2 max-w-2xl">
           <p className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent-ink)]">
-            Interactive 3D · Naga City Corridor
+            Interactive 3D · Naga City Street
           </p>
           <h2 className="text-[clamp(1.75rem,3vw,2.6rem)] font-bold tracking-[-0.03em] leading-[1.06] text-[var(--navy)]">
-            Barlin Street — Porta Mariae to Plaza Barlin
+            Barlin Street: Porta Mariae to Plaza Barlin
           </h2>
           <p className="text-[14.5px] sm:text-[15px] text-[var(--muted)] leading-[1.6]">
-            Walk the corridor at eye level, switch weather to tropical <span className="font-semibold text-[var(--navy)]">Rain</span> or <span className="font-semibold text-[var(--navy)]">Haze</span>, click any vehicle to hop and honk, or inspect individual layers with <span className="font-semibold text-[var(--navy)]">Explode</span>.
+            Walk down the street at eye level, switch weather to <span className="font-semibold text-[var(--navy)]">Rain</span> or <span className="font-semibold text-[var(--navy)]">Haze</span>, click any vehicle to hop and honk, or pull the layers apart with <span className="font-semibold text-[var(--navy)]">Explode</span>.
           </p>
         </div>
       </div>
@@ -2458,7 +2458,7 @@ function BarlinStreetStage({ onToast }: CraftStage3DProps) {
                     audioRef.current?.playClick(560);
                   }}
                   aria-pressed={autoOrbit}
-                  title="Toggle auto-orbit camera"
+                  title="Toggle auto orbit camera"
                   className={`min-h-[32px] px-3 py-1 rounded-full inline-flex items-center gap-1.5 text-xs font-medium border transition-colors cursor-pointer ${
                     autoOrbit
                       ? 'bg-[var(--accent)]/12 text-[var(--accent-ink)] border-[var(--accent)]/40'

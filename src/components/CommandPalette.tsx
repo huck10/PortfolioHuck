@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { usePortfolio } from '../context/PortfolioContext';
+import { formatCategoryLabel } from '../data/portfolio';
 import type { ThemeMode } from '../hooks/useTheme';
 import type { PageId } from './ProfileRail';
 
@@ -87,7 +88,7 @@ export function CommandPalette({
         id: `recent-${p.id}`,
         group: 'Recent',
         label: p.title,
-        subtitle: `Recently viewed · ${p.category}`,
+        subtitle: `Recently viewed · ${formatCategoryLabel(p.category)}`,
         keywords: [p.title, p.category, p.year, ...p.technologies].join(' ').toLowerCase(),
         icon: Clock,
         action: () => {
@@ -97,19 +98,23 @@ export function CommandPalette({
       }));
 
     const pages: CommandItem[] = [
-      { id: 'pg-home', group: 'Pages', label: 'Home', subtitle: 'Bento dashboard overview', keywords: 'home dashboard main overview', icon: Home, action: () => { onNavigate('home'); onClose(); } },
+      { id: 'pg-home', group: 'Pages', label: 'Home', subtitle: 'Overview dashboard', keywords: 'home dashboard main overview', icon: Home, action: () => { onNavigate('home'); onClose(); } },
       { id: 'pg-projects', group: 'Pages', label: 'Projects', subtitle: `${data.projects.length} games & web builds`, keywords: 'projects games web unity work', icon: FolderKanban, action: () => { onNavigate('projects'); onClose(); } },
       { id: 'pg-diorama', group: 'Pages', label: '3D Diorama', subtitle: 'Barlin Street, Porta Mariae & Plaza Barlin', keywords: '3d diorama threejs barlin porta mariae cathedral plaza statue', icon: Box, action: () => { onNavigate('diorama'); onClose(); } },
-      { id: 'pg-skills', group: 'Pages', label: 'Skills & Tools', subtitle: `${data.skills.length} technical disciplines`, keywords: 'skills tools stack languages', icon: Wrench, action: () => { onNavigate('skills'); onClose(); } },
-      { id: 'pg-about', group: 'Pages', label: 'About', subtitle: 'Bio, education & focus areas', keywords: 'about bio education school', icon: User, action: () => { onNavigate('about'); onClose(); } },
-      { id: 'pg-awards', group: 'Pages', label: 'Awards & Timeline', subtitle: `${data.credentials.length} recognition & role entries`, keywords: 'awards timeline experience certificates', icon: Award, action: () => { onNavigate('awards'); onClose(); } },
-      { id: 'pg-resume', group: 'Pages', label: 'Resume Preview', subtitle: 'Role-filtered CV & PDF viewer', keywords: 'resume cv pdf preview download', icon: FileText, action: () => { onNavigate('resume'); onClose(); } },
-      { id: 'pg-contact', group: 'Pages', label: 'Contact', subtitle: 'Send a message or attach shortlisted work', keywords: 'contact email hire message', icon: MessageSquare, action: () => { onNavigate('contact'); onClose(); } },
+      { id: 'pg-skills', group: 'Pages', label: 'Skills & Tools', subtitle: `${data.skills.length} skill groups`, keywords: 'skills tools stack languages', icon: Wrench, action: () => { onNavigate('skills'); onClose(); } },
+      { id: 'pg-about', group: 'Pages', label: 'About', subtitle: 'Bio, school & focus areas', keywords: 'about bio education school', icon: User, action: () => { onNavigate('about'); onClose(); } },
+      { id: 'pg-awards', group: 'Pages', label: 'Awards & Timeline', subtitle: `${data.credentials.length} awards, roles & school`, keywords: 'awards timeline experience certificates', icon: Award, action: () => { onNavigate('awards'); onClose(); } },
+      { id: 'pg-resume', group: 'Pages', label: 'Resume Preview', subtitle: 'Filterable CV & PDF viewer', keywords: 'resume cv pdf preview download', icon: FileText, action: () => { onNavigate('resume'); onClose(); } },
+      { id: 'pg-contact', group: 'Pages', label: 'Contact', subtitle: 'Send a message or attach saved work', keywords: 'contact email hire message', icon: MessageSquare, action: () => { onNavigate('contact'); onClose(); } },
     ];
 
     const matchedProjects = data.projects.filter((p) => {
       if (filterMode === 'game') {
-        return p.category === 'Game Development' || p.category === 'Self-Commissioned Web Games';
+        return (
+          p.category === 'Game Development' ||
+          p.category === 'Online Multiplayer Games' ||
+          p.category === 'Self-Commissioned Web Games'
+        );
       }
       if (filterMode === 'web') {
         return p.category === 'Web Development' || p.category === 'Self-Commissioned Web Games';
@@ -127,7 +132,7 @@ export function CommandPalette({
       id: `proj-${p.id}`,
       group: 'Projects',
       label: p.title,
-      subtitle: `${p.category} · ${p.year}${bookmarks.includes(p.id) ? ' · Saved' : ''}`,
+      subtitle: `${formatCategoryLabel(p.category)} · ${p.year}${bookmarks.includes(p.id) ? ' · Saved' : ''}`,
       keywords: [p.title, p.subtitle, p.category, p.year, ...p.technologies, ...p.keywords].join(' ').toLowerCase(),
       icon: bookmarks.includes(p.id) ? Bookmark : FolderKanban,
       action: () => {
@@ -315,7 +320,7 @@ export function CommandPalette({
               {filtered.length === 0 ? (
                 <p className="py-10 text-center text-sm text-[var(--muted)]">
                   {filterMode === 'saved'
-                    ? 'No saved projects yet — bookmark any project to shortlist it.'
+                    ? 'No saved projects yet. Bookmark any project to keep it here.'
                     : `No results for “${query}”`}
                 </p>
               ) : (

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Award, Download, ExternalLink, FileText, GraduationCap, Printer, Wrench } from 'lucide-react';
 import { motion } from 'motion/react';
 import { usePortfolio } from '../context/PortfolioContext';
+import { formatCategoryLabel } from '../data/portfolio';
 import { ScrollReveal } from './ScrollReveal';
 
 type RoleFocus = 'all' | 'game' | 'web';
@@ -37,7 +38,11 @@ export function ResumePage() {
     return data.projects
       .filter((p) => {
         if (roleFocus === 'game') {
-          return p.category === 'Game Development' || p.category === 'Self-Commissioned Web Games';
+          return (
+            p.category === 'Game Development' ||
+            p.category === 'Online Multiplayer Games' ||
+            p.category === 'Self-Commissioned Web Games'
+          );
         }
         if (roleFocus === 'web') {
           return p.category === 'Web Development' || p.category === 'Self-Commissioned Web Games';
@@ -271,7 +276,7 @@ export function ResumePage() {
                         <span className="font-mono text-[11px] text-[var(--muted)]">{proj.year}</span>
                       </div>
                       <p className="text-xs text-[var(--accent-ink)] font-medium">
-                        {proj.role} · {proj.category}
+                        {proj.role} · {formatCategoryLabel(proj.category)}
                       </p>
                       <p className="text-xs text-[var(--muted)] leading-relaxed">{proj.summary}</p>
                     </div>
@@ -297,7 +302,7 @@ export function ResumePage() {
                       <ul className="space-y-1 pt-1">
                         {item.details.map((d, i) => (
                           <li key={i} className="text-xs leading-relaxed text-[var(--muted)] flex gap-2">
-                            <span className="text-[var(--accent-ink)]">—</span>
+                            <span className="text-[var(--accent-ink)]">•</span>
                             <span>{d}</span>
                           </li>
                         ))}
