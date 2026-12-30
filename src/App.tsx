@@ -24,6 +24,7 @@ import { CommandPalette } from './components/CommandPalette';
 import { DevTerminal } from './components/DevTerminal';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { ShortcutModal } from './components/ShortcutModal';
+import { HuckAssistant } from './components/HuckAssistant';
 
 const VALID_PAGES: PageId[] = [
   'home',
@@ -99,6 +100,7 @@ function PortfolioShell() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [huckOpen, setHuckOpen] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [projectSearchPreset, setProjectSearchPreset] = useState('');
@@ -546,7 +548,7 @@ function PortfolioShell() {
 
       {/* Floating Scroll-to-Top button */}
       <AnimatePresence>
-        {showScrollTop && (
+        {showScrollTop && !huckOpen && (
           <motion.button
             initial={{ opacity: 0, scale: 0.85, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -557,7 +559,7 @@ function PortfolioShell() {
             type="button"
             onClick={scrollToTop}
             aria-label="Back to top"
-            className="fixed bottom-20 min-[1100px]:bottom-6 right-4 min-[1100px]:right-6 z-40 w-11 h-11 rounded-full bg-[var(--accent)] text-white shadow-[0_14px_30px_-10px_rgba(var(--accent-rgb),0.6)] grid place-items-center cursor-pointer hover:bg-[var(--accent-hover)] transition-colors"
+            className="fixed bottom-[78px] min-[1100px]:bottom-[76px] right-4 min-[1100px]:right-6 z-40 w-11 h-11 rounded-full bg-[var(--accent)] text-white shadow-[0_14px_30px_-10px_rgba(var(--accent-rgb),0.6)] grid place-items-center cursor-pointer hover:bg-[var(--accent-hover)] transition-colors"
           >
             <ArrowUp className="w-4 h-4" />
           </motion.button>
@@ -581,7 +583,25 @@ function PortfolioShell() {
         )}
       </AnimatePresence>
 
-      <MobileBottomNav activePage={activePage} onNavigate={navigateToPage} />
+      <MobileBottomNav
+        activePage={activePage}
+        onNavigate={navigateToPage}
+        onOpenHuck={() => setHuckOpen(true)}
+        huckOpen={huckOpen}
+      />
+
+      <HuckAssistant
+        open={huckOpen}
+        onOpen={() => setHuckOpen(true)}
+        onClose={() => setHuckOpen(false)}
+        pageContext={{
+          page: activePage,
+          projectId: selectedProject?.id ?? null,
+          projectTitle: selectedProject?.title ?? null,
+        }}
+        onOpenProject={(id) => handleOpenProject(id)}
+        onNavigate={navigateToPage}
+      />
 
       <ShortcutModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 

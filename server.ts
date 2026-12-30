@@ -5,6 +5,24 @@ import path from 'node:path';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { createClient } from '@supabase/supabase-js';
+import { GoogleGenAI } from '@google/genai';
+import {
+  buildHuckSystemInstruction,
+  formatHuckInput,
+  getThinkingLevelForStyle,
+  HUCK_DEFAULT_VOICE,
+  HUCK_MAX_AUDIO_BASE64_LENGTH,
+  HUCK_MAX_MESSAGE_LENGTH,
+  HUCK_MAX_MESSAGES,
+  HUCK_MAX_SPEECH_LENGTH,
+  HUCK_VOICES,
+  normalizeAudioMimeType,
+  toSpeakableText,
+  type HuckFocusMode,
+  type HuckPageContext,
+  type HuckTeachingStyle,
+  type HuckVoiceName,
+} from './src/lib/huckConfig.ts';
 
 const PORT = 3000;
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
@@ -48,6 +66,23 @@ const resendApiKey = stripOuterQuotes(process.env.RESEND_API_KEY);
 const contactToEmail = stripOuterQuotes(process.env.CONTACT_TO_EMAIL) || 'karlbalaton10@gmail.com';
 const contactFromEmail =
   stripOuterQuotes(process.env.CONTACT_FROM_EMAIL) || 'Portfolio Inquiry <onboarding@resend.dev>';
+
+const geminiApiKeyGlobal = stripOuterQuotes(process.env.GEMINI_API_KEY);
+const huckAi =
+  geminiApiKeyGlobal && geminiApiKeyGlobal !== 'MY_GEMINI_API_KEY'
+    ? new GoogleGenAI({
+        apiKey: geminiApiKeyGlobal,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      })
+    : null;
+const audioAi =
+  geminiApiKeyGlobal && geminiApiKeyGlobal !== 'MY_GEMINI_API_KEY'
+    ? new GoogleGenAI({
+        apiKey: geminiApiKeyGlobal,
+        apiVersion: 'v1beta',
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      })
+    : null;
 
 const isServerSupabaseReady =
   Boolean(supabaseUrl) &&
@@ -142,6 +177,23 @@ function isRateLimited(ipKey: string): boolean {
   }
   active.push(now);
   rateBuckets.set(ipKey, active);
+  return false;
+}
+
+// Separate per-IP rate limit for Huck AI chat (20 requests / 5 min)
+const HUCK_RATE_WINDOW_MS = 5 * 60 * 1000;
+const HUCK_RATE_MAX_REQUESTS = 20;
+const huckRateBuckets = new Map<string, number[]>();
+
+function isHuckRateLimited(ipKey: string): boolean {
+  const now = Date.now();
+  const active = (huckRateBuckets.get(ipKey) ?? []).filter((ts) => now - ts < HUCK_RATE_WINDOW_MS);
+  if (active.length >= HUCK_RATE_MAX_REQUESTS) {
+    huckRateBuckets.set(ipKey, active);
+    return true;
+  }
+  active.push(now);
+  huckRateBuckets.set(ipKey, active);
   return false;
 }
 
@@ -243,6 +295,8 @@ async function startServer() {
     next();
   });
 
+  // Audio transcription allows larger base64 audio payloads; keep other routes at 32kb.
+  app.use('/api/huck/transcribe', express.json({ limit: '8mb' }));
   app.use(express.json({ limit: '32kb' }));
 
   app.get('/api/health', async (_req: Request, res: Response) => {
@@ -388,6 +442,323 @@ async function startServer() {
       emailed,
       message: receipt,
     });
+  });
+
+  app.post('/api/huck', async (req: Request, res: Response) => {
+    const clientIp =
+      (typeof req.headers['x-forwarded-for'] === 'string'
+        ? req.headers['x-forwarded-for'].split(',')[0].trim()
+        : req.ip) || 'unknown';
+    const ipHash = crypto.createHash('sha256').update(clientIp).digest('hex').slice(0, 24);
+
+    if (isHuckRateLimited(ipHash)) {
+      res.status(429).json({
+        error: 'Huck is taking a quick breather. Please wait a minute before asking again.',
+      });
+      return;
+    }
+
+    if (!huckAi) {
+      res.status(503).json({
+        error:
+          'Huck is not connected yet. Set GEMINI_API_KEY in Settings > Secrets to turn on live AI answers.',
+      });
+      return;
+    }
+
+    const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+    const rawMessages = Array.isArray(body.messages) ? body.messages : [];
+    const messages = rawMessages
+      .slice(-HUCK_MAX_MESSAGES)
+      .map((item) => {
+        if (!item || typeof item !== 'object') return null;
+        const obj = item as { role?: unknown; text?: unknown };
+        const role = obj.role === 'assistant' ? 'assistant' : obj.role === 'user' ? 'user' : null;
+        const text = sanitizeText(obj.text, HUCK_MAX_MESSAGE_LENGTH);
+        if (!role || !text) return null;
+        return { role, text } as const;
+      })
+      .filter((m): m is { role: 'user' | 'assistant'; text: string } => m !== null);
+
+    if (messages.length === 0 || messages[messages.length - 1].role !== 'user') {
+      res.status(400).json({ error: 'Please type a question for Huck first.' });
+      return;
+    }
+
+    const rawMode = typeof body.mode === 'string' ? body.mode : 'all';
+    const mode: HuckFocusMode =
+      rawMode === 'gamedev' || rawMode === 'webdev' || rawMode === 'portfolio' ? rawMode : 'all';
+
+    const rawStyle = typeof body.style === 'string' ? body.style : 'simple';
+    const style: HuckTeachingStyle =
+      rawStyle === 'deep' || rawStyle === 'code' ? rawStyle : 'simple';
+
+    const rawContext =
+      body.context && typeof body.context === 'object' ? (body.context as Record<string, unknown>) : {};
+    const pageContext: HuckPageContext = {
+      page: sanitizeText(rawContext.page, 40) || undefined,
+      projectTitle: sanitizeText(rawContext.projectTitle, 100) || undefined,
+    };
+
+    const latestQuestion = messages[messages.length - 1].text;
+    const systemInstruction = buildHuckSystemInstruction(mode, style, pageContext, latestQuestion);
+    const thinkingLevel = getThinkingLevelForStyle(style);
+    const wantsStream = body.stream === true;
+    const ai = huckAi;
+
+    const writeSse = (event: string, data: Record<string, unknown>) => {
+      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
+
+    const mapError = (err: unknown): { status: number; error: string } => {
+      const msg = err instanceof Error ? err.message : String(err);
+      const status = (err as { status?: number })?.status;
+      if (status === 429 || msg.includes('RESOURCE_EXHAUSTED')) {
+        return {
+          status: 429,
+          error: 'Huck has reached the current usage limit. Please try again in a little while.',
+        };
+      }
+      if (
+        status === 403 ||
+        status === 400 ||
+        msg.includes('API_KEY_INVALID') ||
+        msg.includes('PERMISSION_DENIED')
+      ) {
+        return {
+          status: 502,
+          error: 'Please check the GEMINI_API_KEY configuration in Settings > Secrets.',
+        };
+      }
+      return {
+        status: 502,
+        error: 'Huck could not reach the AI service right now. Please try again in a moment.',
+      };
+    };
+
+    if (wantsStream) {
+      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('Connection', 'keep-alive');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.flushHeaders?.();
+
+      let closed = false;
+      req.on('close', () => {
+        closed = true;
+      });
+
+      let emittedText = false;
+      try {
+        const stream = await ai.interactions.create({
+          model: 'gemini-helium',
+          input: formatHuckInput(messages),
+          system_instruction: systemInstruction,
+          generation_config: { thinking_level: thinkingLevel },
+          stream: true,
+          store: false,
+        });
+
+        for await (const event of stream) {
+          if (closed) break;
+          if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
+            emittedText = true;
+            writeSse('delta', { text: event.delta.text });
+          }
+        }
+
+        if (!closed) {
+          if (!emittedText) {
+            writeSse('error', {
+              error: 'Huck did not return an answer that time. Please try rephrasing your question.',
+            });
+          } else {
+            writeSse('done', { ok: true });
+          }
+          res.end();
+        }
+      } catch (err) {
+        console.error('[huck] Gemini stream failed:', err instanceof Error ? err.message.slice(0, 220) : err);
+        if (!closed) {
+          const mapped = mapError(err);
+          writeSse('error', { error: mapped.error });
+          res.end();
+        }
+      }
+      return;
+    }
+
+    try {
+      const interaction = await ai.interactions.create({
+        model: 'gemini-helium',
+        input: formatHuckInput(messages),
+        system_instruction: systemInstruction,
+        generation_config: { thinking_level: thinkingLevel },
+        store: false,
+      });
+
+      const reply = interaction.output_text?.trim();
+      if (!reply) {
+        res.status(502).json({
+          error: 'Huck did not return an answer that time. Please try rephrasing your question.',
+        });
+        return;
+      }
+
+      res.status(200).json({ ok: true, reply });
+    } catch (err) {
+      console.error('[huck] Gemini request failed:', err instanceof Error ? err.message.slice(0, 220) : err);
+      const mapped = mapError(err);
+      res.status(mapped.status).json({ error: mapped.error });
+    }
+  });
+
+  app.post('/api/huck/speak', async (req: Request, res: Response) => {
+    const clientIp =
+      (typeof req.headers['x-forwarded-for'] === 'string'
+        ? req.headers['x-forwarded-for'].split(',')[0].trim()
+        : req.ip) || 'unknown';
+    const ipHash = crypto.createHash('sha256').update(clientIp).digest('hex').slice(0, 24);
+
+    if (isHuckRateLimited(ipHash)) {
+      res.status(429).json({
+        error: 'Voice limit reached for now. Please wait a minute and try again.',
+      });
+      return;
+    }
+
+    if (!audioAi) {
+      res.status(503).json({
+        error: 'Huck voice is not connected yet. Set GEMINI_API_KEY in Settings > Secrets.',
+      });
+      return;
+    }
+
+    const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+    const spokenText = toSpeakableText(typeof body.text === 'string' ? body.text : '', HUCK_MAX_SPEECH_LENGTH);
+    if (!spokenText) {
+      res.status(400).json({ error: 'Nothing to read aloud.' });
+      return;
+    }
+
+    const requestedVoice = typeof body.voice === 'string' ? body.voice : HUCK_DEFAULT_VOICE;
+    const voice: HuckVoiceName = (HUCK_VOICES as readonly string[]).includes(requestedVoice)
+      ? (requestedVoice as HuckVoiceName)
+      : HUCK_DEFAULT_VOICE;
+
+    try {
+      const interaction = await audioAi.interactions.create({
+        model: 'gemini-3.8-flash-lite-tts',
+        input: [
+          {
+            type: 'text',
+            text: spokenText,
+            annotations: [
+              {
+                type: 'speech_metadata',
+                style: 'Warm, clear, encouraging college professor speaking naturally at a comfortable pace',
+              },
+            ],
+          },
+        ],
+        response_format: { type: 'audio' },
+        generation_config: {
+          speech_config: [{ language: 'en-US', voice }],
+        },
+        store: false,
+      });
+
+      const audio = interaction.output_audio;
+      if (!audio?.data) {
+        res.status(502).json({ error: 'Huck could not generate voice audio right now.' });
+        return;
+      }
+
+      res.status(200).json({
+        ok: true,
+        audioBase64: audio.data,
+        mimeType: audio.mime_type || 'audio/wav',
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const status = (err as { status?: number })?.status;
+      console.error('[huck-speak] TTS failed:', status ?? '', msg.slice(0, 220));
+      if (status === 429 || msg.includes('RESOURCE_EXHAUSTED')) {
+        res.status(429).json({ error: 'Voice usage limit reached. Please try again shortly.' });
+        return;
+      }
+      res.status(502).json({ error: 'Could not play Huck voice right now. Please try again.' });
+    }
+  });
+
+  app.post('/api/huck/transcribe', async (req: Request, res: Response) => {
+    const clientIp =
+      (typeof req.headers['x-forwarded-for'] === 'string'
+        ? req.headers['x-forwarded-for'].split(',')[0].trim()
+        : req.ip) || 'unknown';
+    const ipHash = crypto.createHash('sha256').update(clientIp).digest('hex').slice(0, 24);
+
+    if (isHuckRateLimited(ipHash)) {
+      res.status(429).json({
+        error: 'Too many voice recordings right now. Please wait a minute and try again.',
+      });
+      return;
+    }
+
+    if (!audioAi) {
+      res.status(503).json({
+        error: 'Voice input is not connected yet. Set GEMINI_API_KEY in Settings > Secrets.',
+      });
+      return;
+    }
+
+    const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+    const audioBase64 = typeof body.audioBase64 === 'string' ? body.audioBase64.trim() : '';
+    const mimeType = normalizeAudioMimeType(body.mimeType);
+
+    if (!audioBase64 || audioBase64.length < 100 || !mimeType) {
+      res.status(400).json({ error: 'Recording was empty or unsupported. Please try speaking again.' });
+      return;
+    }
+    if (audioBase64.length > HUCK_MAX_AUDIO_BASE64_LENGTH) {
+      res.status(413).json({ error: 'Recording is too long. Please keep voice messages under 45 seconds.' });
+      return;
+    }
+
+    try {
+      const interaction = await audioAi.interactions.create({
+        model: 'gemini-3.5-transcribe',
+        input: [
+          {
+            type: 'audio',
+            data: audioBase64,
+            mime_type: mimeType,
+          },
+          {
+            type: 'text',
+            text: "Transcribe this spoken question accurately. It may mention game development or web development terms like Unity, C#, React, TypeScript, Cloudflare Workers, or Karl's projects (D.A.L.D.A.L, Don't Pawl Down, Tabi Tabi Po, Get Iced, My SignPal, QuRE, Set the Table). Output only the transcribed words.",
+          },
+        ],
+        store: false,
+      });
+
+      const text = interaction.output_text?.trim();
+      if (!text) {
+        res.status(422).json({ error: 'Could not catch any words. Please try speaking a little closer to your mic.' });
+        return;
+      }
+
+      res.status(200).json({ ok: true, text });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const status = (err as { status?: number })?.status;
+      console.error('[huck-transcribe] Transcription failed:', status ?? '', msg.slice(0, 220));
+      if (status === 429 || msg.includes('RESOURCE_EXHAUSTED')) {
+        res.status(429).json({ error: 'Voice input limit reached. Please try again shortly.' });
+        return;
+      }
+      res.status(502).json({ error: 'Could not transcribe that recording. Please try typing or record again.' });
+    }
   });
 
   if (!IS_PRODUCTION) {

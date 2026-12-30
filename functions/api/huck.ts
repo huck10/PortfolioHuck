@@ -1,0 +1,258 @@
+import { GoogleGenAI } from '@google/genai';
+import {
+  buildHuckSystemInstruction,
+  formatHuckInput,
+  getThinkingLevelForStyle,
+  HUCK_MAX_MESSAGE_LENGTH,
+  HUCK_MAX_MESSAGES,
+  type HuckFocusMode,
+  type HuckPageContext,
+  type HuckTeachingStyle,
+} from '../../src/lib/huckConfig.ts';
+
+interface CloudflareEnv {
+  GEMINI_API_KEY?: string;
+}
+
+interface PagesContext {
+  request: Request;
+  env: CloudflareEnv;
+}
+
+const HUCK_MODEL = 'gemini-helium';
+const RATE_WINDOW_MS = 5 * 60 * 1000;
+const RATE_MAX_REQUESTS = 25;
+const rateBuckets = new Map<string, number[]>();
+
+let cachedAi: GoogleGenAI | null = null;
+let cachedAiKey = '';
+
+function getAiClient(apiKey: string): GoogleGenAI {
+  if (cachedAi && cachedAiKey === apiKey) return cachedAi;
+  cachedAiKey = apiKey;
+  cachedAi = new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
+  return cachedAi;
+}
+
+function stripOuterQuotes(value: string | undefined): string {
+  const trimmed = (value ?? '').trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+function sanitizeMessage(value: unknown, maxLength: number): string {
+  if (typeof value !== 'string') return '';
+  return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, maxLength);
+}
+
+function jsonResponse(body: Record<string, unknown>, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Cache-Control': 'no-store',
+    },
+  });
+}
+
+function sseChunk(event: string, data: Record<string, unknown>): string {
+  return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+}
+
+function isRateLimited(key: string): boolean {
+  const now = Date.now();
+  const active = (rateBuckets.get(key) ?? []).filter((ts) => now - ts < RATE_WINDOW_MS);
+  if (active.length >= RATE_MAX_REQUESTS) {
+    rateBuckets.set(key, active);
+    return true;
+  }
+  active.push(now);
+  rateBuckets.set(key, active);
+  return false;
+}
+
+function mapGeminiError(err: unknown): { status: number; message: string } {
+  const msg = err instanceof Error ? err.message : String(err);
+  const status = (err as { status?: number })?.status;
+
+  if (status === 429 || msg.includes('RESOURCE_EXHAUSTED')) {
+    return {
+      status: 429,
+      message: 'Huck has reached the current usage limit. Please try again in a little while.',
+    };
+  }
+  if (status === 403 || status === 400 || msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED')) {
+    return {
+      status: 502,
+      message: 'Please check the GEMINI_API_KEY configuration in Settings > Secrets or Cloudflare Secrets.',
+    };
+  }
+  return {
+    status: 502,
+    message: 'Huck could not reach the AI service right now. Please try again in a moment.',
+  };
+}
+
+export async function onRequestPost(context: PagesContext): Promise<Response> {
+  const { request, env } = context;
+  const clientIp =
+    request.headers.get('cf-connecting-ip') ||
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    'unknown';
+
+  if (isRateLimited(clientIp)) {
+    return jsonResponse(
+      { error: 'Huck is taking a quick breather. Please wait a minute before asking again.' },
+      429
+    );
+  }
+
+  const apiKey = stripOuterQuotes(env.GEMINI_API_KEY);
+  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+    return jsonResponse(
+      {
+        error:
+          'Huck is not connected yet. Add GEMINI_API_KEY to your Cloudflare Worker secrets to turn on live AI answers.',
+      },
+      503
+    );
+  }
+
+  let body: Record<string, unknown> = {};
+  try {
+    const parsed = await request.json();
+    if (parsed && typeof parsed === 'object') {
+      body = parsed as Record<string, unknown>;
+    }
+  } catch {
+    return jsonResponse({ error: 'Invalid JSON request body.' }, 400);
+  }
+
+  const rawMessages = Array.isArray(body.messages) ? body.messages : [];
+  const messages = rawMessages
+    .slice(-HUCK_MAX_MESSAGES)
+    .map((item) => {
+      if (!item || typeof item !== 'object') return null;
+      const obj = item as { role?: unknown; text?: unknown };
+      const role = obj.role === 'assistant' ? 'assistant' : obj.role === 'user' ? 'user' : null;
+      const text = sanitizeMessage(obj.text, HUCK_MAX_MESSAGE_LENGTH);
+      if (!role || !text) return null;
+      return { role, text } as const;
+    })
+    .filter((m): m is { role: 'user' | 'assistant'; text: string } => m !== null);
+
+  if (messages.length === 0 || messages[messages.length - 1].role !== 'user') {
+    return jsonResponse({ error: 'Please type a question for Huck first.' }, 400);
+  }
+
+  const rawMode = typeof body.mode === 'string' ? body.mode : 'all';
+  const mode: HuckFocusMode =
+    rawMode === 'gamedev' || rawMode === 'webdev' || rawMode === 'portfolio' ? rawMode : 'all';
+
+  const rawStyle = typeof body.style === 'string' ? body.style : 'simple';
+  const style: HuckTeachingStyle =
+    rawStyle === 'deep' || rawStyle === 'code' ? rawStyle : 'simple';
+
+  const rawContext = body.context && typeof body.context === 'object' ? (body.context as Record<string, unknown>) : {};
+  const pageContext: HuckPageContext = {
+    page: sanitizeMessage(rawContext.page, 40) || undefined,
+    projectTitle: sanitizeMessage(rawContext.projectTitle, 100) || undefined,
+  };
+
+  const latestQuestion = messages[messages.length - 1].text;
+  const systemInstruction = buildHuckSystemInstruction(mode, style, pageContext, latestQuestion);
+  const thinkingLevel = getThinkingLevelForStyle(style);
+  const wantsStream = body.stream === true;
+
+  const ai = getAiClient(apiKey);
+
+  if (wantsStream) {
+    const encoder = new TextEncoder();
+    const readable = new ReadableStream({
+      async start(controller) {
+        let emittedText = false;
+        try {
+          const stream = await ai.interactions.create({
+            model: HUCK_MODEL,
+            input: formatHuckInput(messages),
+            system_instruction: systemInstruction,
+            generation_config: { thinking_level: thinkingLevel },
+            stream: true,
+            store: false,
+          });
+
+          for await (const event of stream) {
+            if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
+              emittedText = true;
+              controller.enqueue(encoder.encode(sseChunk('delta', { text: event.delta.text })));
+            }
+          }
+
+          if (!emittedText) {
+            controller.enqueue(
+              encoder.encode(
+                sseChunk('error', {
+                  error: 'Huck did not return an answer that time. Please try rephrasing your question.',
+                })
+              )
+            );
+          } else {
+            controller.enqueue(encoder.encode(sseChunk('done', { ok: true })));
+          }
+        } catch (err) {
+          console.error('[huck] Gemini stream failed:', err instanceof Error ? err.message.slice(0, 220) : err);
+          const mapped = mapGeminiError(err);
+          controller.enqueue(encoder.encode(sseChunk('error', { error: mapped.message })));
+        } finally {
+          controller.close();
+        }
+      },
+    });
+
+    return new Response(readable, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+      },
+    });
+  }
+
+  try {
+    const interaction = await ai.interactions.create({
+      model: HUCK_MODEL,
+      input: formatHuckInput(messages),
+      system_instruction: systemInstruction,
+      generation_config: { thinking_level: thinkingLevel },
+      store: false,
+    });
+
+    const reply = interaction.output_text?.trim();
+    if (!reply) {
+      return jsonResponse(
+        { error: 'Huck did not return an answer that time. Please try rephrasing your question.' },
+        502
+      );
+    }
+
+    return jsonResponse({ ok: true, reply }, 200);
+  } catch (err) {
+    console.error('[huck] Gemini request failed:', err instanceof Error ? err.message.slice(0, 220) : err);
+    const mapped = mapGeminiError(err);
+    return jsonResponse({ error: mapped.message }, mapped.status);
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "Karl Christian Balaton — Game & Web Developer",
   "description": "Portfolio of Karl Christian Balaton, indie game programmer and web developer showcasing Unity games, hand-tracking apps, 3D blockouts, and web projects in Naga City.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
