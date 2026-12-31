@@ -180,9 +180,9 @@ function isRateLimited(ipKey: string): boolean {
   return false;
 }
 
-// Separate per-IP rate limit for Huck AI chat (20 requests / 5 min)
+// Separate per-IP rate limit for Huck AI chat (60 requests / 5 min)
 const HUCK_RATE_WINDOW_MS = 5 * 60 * 1000;
-const HUCK_RATE_MAX_REQUESTS = 20;
+const HUCK_RATE_MAX_REQUESTS = 60;
 const huckRateBuckets = new Map<string, number[]>();
 
 function isHuckRateLimited(ipKey: string): boolean {
@@ -302,8 +302,9 @@ async function startServer() {
     next();
   });
 
-  // Audio transcription allows larger base64 audio payloads; keep other routes at 32kb.
-  app.use('/api/huck/transcribe', express.json({ limit: '8mb' }));
+  // Audio transcription allows larger base64 audio payloads; Huck chat allows longer histories; keep other routes at 32kb.
+  app.use('/api/huck/transcribe', express.json({ limit: '12mb' }));
+  app.use('/api/huck', express.json({ limit: '128kb' }));
   app.use(express.json({ limit: '32kb' }));
 
   app.get('/api/health', async (_req: Request, res: Response) => {
@@ -728,7 +729,7 @@ async function startServer() {
       return;
     }
     if (audioBase64.length > HUCK_MAX_AUDIO_BASE64_LENGTH) {
-      res.status(413).json({ error: 'Recording is too long. Please keep voice messages under 45 seconds.' });
+      res.status(413).json({ error: 'Recording is too long. Please keep voice messages under 90 seconds.' });
       return;
     }
 

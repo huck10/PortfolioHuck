@@ -18,7 +18,7 @@ interface PagesContext {
 
 const TTS_MODEL = 'gemini-3.8-flash-lite-tts';
 const RATE_WINDOW_MS = 5 * 60 * 1000;
-const RATE_MAX_REQUESTS = 30;
+const RATE_MAX_REQUESTS = 60;
 const rateBuckets = new Map<string, number[]>();
 
 let cachedAudioAi: GoogleGenAI | null = null;

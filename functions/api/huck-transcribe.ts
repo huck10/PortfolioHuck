@@ -15,7 +15,7 @@ interface PagesContext {
 
 const TRANSCRIBE_MODEL = 'gemini-3.5-transcribe';
 const RATE_WINDOW_MS = 5 * 60 * 1000;
-const RATE_MAX_REQUESTS = 25;
+const RATE_MAX_REQUESTS = 50;
 const rateBuckets = new Map<string, number[]>();
 
 let cachedAudioAi: GoogleGenAI | null = null;
@@ -111,7 +111,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     return jsonResponse({ error: 'Recording was empty or unsupported. Please try speaking again.' }, 400);
   }
   if (audioBase64.length > HUCK_MAX_AUDIO_BASE64_LENGTH) {
-    return jsonResponse({ error: 'Recording is too long. Please keep voice messages under 45 seconds.' }, 413);
+    return jsonResponse({ error: 'Recording is too long. Please keep voice messages under 90 seconds.' }, 413);
   }
 
   try {

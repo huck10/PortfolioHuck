@@ -21,7 +21,7 @@ interface PagesContext {
 
 const HUCK_MODEL = 'gemini-helium';
 const RATE_WINDOW_MS = 5 * 60 * 1000;
-const RATE_MAX_REQUESTS = 25;
+const RATE_MAX_REQUESTS = 60;
 const rateBuckets = new Map<string, number[]>();
 
 let cachedAi: GoogleGenAI | null = null;

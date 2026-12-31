@@ -69,7 +69,7 @@ function loadSavedMessages(): HuckChatMessage[] {
     if (Array.isArray(parsed)) {
       return (parsed as HuckChatMessage[])
         .filter((m) => m && m.id !== 'welcome' && typeof m.text === 'string' && !m.streaming)
-        .slice(-24);
+        .slice(-50);
     }
   } catch {
     // Ignore storage issues
@@ -565,7 +565,7 @@ export function HuckAssistant({
 
   useEffect(() => {
     try {
-      const persistable = messages.filter((m) => !m.streaming).slice(-24);
+      const persistable = messages.filter((m) => !m.streaming).slice(-50);
       window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(persistable));
     } catch {
       // Ignore storage limits
@@ -777,9 +777,9 @@ export function HuckAssistant({
 
       recordTimerRef.current = window.setInterval(() => {
         setRecordingSeconds((prev) => {
-          if (prev + 1 >= 45) {
+          if (prev + 1 >= 90) {
             stopRecording();
-            return 45;
+            return 90;
           }
           return prev + 1;
         });
@@ -1925,7 +1925,7 @@ export function HuckAssistant({
                   <span aria-hidden="true"> · </span>
                   {voice} voice
                 </button>
-                {input.length > 1100 ? (
+                {input.length > 2500 ? (
                   <span className="font-mono tabular-nums">
                     {input.length}/{HUCK_MAX_MESSAGE_LENGTH}
                   </span>

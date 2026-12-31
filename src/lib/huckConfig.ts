@@ -206,8 +206,8 @@ export function buildHuckSystemInstruction(
   return parts.join('\n\n');
 }
 
-export const HUCK_MAX_MESSAGES = 10;
-export const HUCK_MAX_MESSAGE_LENGTH = 1500;
+export const HUCK_MAX_MESSAGES = 20;
+export const HUCK_MAX_MESSAGE_LENGTH = 3000;
 
 export function formatHuckInput(
   messages: Array<{ role: 'user' | 'assistant'; text: string }>
@@ -272,8 +272,8 @@ export const HUCK_VOICE_SAMPLE_LINES: Record<HuckVoiceName, string> = {
   Kore: 'Hi there, I am Huck. Tell me what you are building and we can solve it together.',
   Zephyr: 'Hey! I am Huck. Ready for a quick lesson or a coding quiz?',
 };
-export const HUCK_MAX_SPEECH_LENGTH = 1400;
-export const HUCK_MAX_AUDIO_BASE64_LENGTH = 6_000_000;
+export const HUCK_MAX_SPEECH_LENGTH = 2500;
+export const HUCK_MAX_AUDIO_BASE64_LENGTH = 10_000_000;
 
 export const ALLOWED_AUDIO_MIME_TYPES = new Set([
   'audio/webm',
