@@ -15,7 +15,7 @@ interface PagesContext {
 
 const TRANSCRIBE_MODEL = 'gemini-3.5-transcribe';
 const RATE_WINDOW_MS = 5 * 60 * 1000;
-const RATE_MAX_REQUESTS = 50;
+const RATE_MAX_REQUESTS = 100;
 const rateBuckets = new Map<string, number[]>();
 
 let cachedAudioAi: GoogleGenAI | null = null;
@@ -43,7 +43,11 @@ function stripOuterQuotes(value: string | undefined): string {
   return trimmed;
 }
 
-function jsonResponse(body: Record<string, unknown>, status = 200): Response {
+function jsonResponse(
+  body: Record<string, unknown>,
+  status = 200,
+  extraHeaders?: Record<string, string>
+): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -51,11 +55,20 @@ function jsonResponse(body: Record<string, unknown>, status = 200): Response {
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'Cache-Control': 'no-store',
+      ...extraHeaders,
     },
   });
 }
 
-function isRateLimited(key: string): boolean {
+function formatWaitLabel(minutes: number): string {
+  return minutes === 1 ? '1 minute' : `${minutes} minutes`;
+}
+
+function checkRateLimit(key: string): {
+  limited: boolean;
+  retryAfterSec: number;
+  retryMinutes: number;
+} {
   const now = Date.now();
   if (rateBuckets.size > 200) {
     for (const [bucketKey, timestamps] of rateBuckets) {
@@ -67,11 +80,14 @@ function isRateLimited(key: string): boolean {
   const active = (rateBuckets.get(key) ?? []).filter((ts) => now - ts < RATE_WINDOW_MS);
   if (active.length >= RATE_MAX_REQUESTS) {
     rateBuckets.set(key, active);
-    return true;
+    const oldest = Math.min(...active);
+    const retryAfterSec = Math.max(1, Math.ceil((RATE_WINDOW_MS - (now - oldest)) / 1000));
+    const retryMinutes = Math.max(1, Math.ceil(retryAfterSec / 60));
+    return { limited: true, retryAfterSec, retryMinutes };
   }
   active.push(now);
   rateBuckets.set(key, active);
-  return false;
+  return { limited: false, retryAfterSec: 0, retryMinutes: 0 };
 }
 
 export async function onRequestPost(context: PagesContext): Promise<Response> {
@@ -81,10 +97,14 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
     'unknown';
 
-  if (isRateLimited(clientIp)) {
+  const rate = checkRateLimit(clientIp);
+  if (rate.limited) {
     return jsonResponse(
-      { error: 'Too many voice recordings right now. Please wait a minute and try again.' },
-      429
+      {
+        error: `Too many voice recordings right now. Your limit resets in about ${formatWaitLabel(rate.retryMinutes)}.`,
+      },
+      429,
+      { 'Retry-After': String(rate.retryAfterSec) }
     );
   }
 
@@ -143,7 +163,13 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     const status = (err as { status?: number })?.status;
     console.error('[huck-transcribe] Transcription failed:', status ?? '', msg.slice(0, 220));
     if (status === 429 || msg.includes('RESOURCE_EXHAUSTED')) {
-      return jsonResponse({ error: 'Voice input limit reached. Please try again shortly.' }, 429);
+      return jsonResponse(
+        {
+          error:
+            'Voice input usage limit reached on Gemini. Per minute limits usually reset in about 1 minute, and daily free limits reset at midnight Pacific Time.',
+        },
+        429
+      );
     }
     return jsonResponse({ error: 'Could not transcribe that recording. Please try typing or record again.' }, 502);
   }

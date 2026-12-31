@@ -180,12 +180,20 @@ function isRateLimited(ipKey: string): boolean {
   return false;
 }
 
-// Separate per-IP rate limit for Huck AI chat (60 requests / 5 min)
+// Separate per-IP rate limit for Huck AI chat (150 requests / 5 min)
 const HUCK_RATE_WINDOW_MS = 5 * 60 * 1000;
-const HUCK_RATE_MAX_REQUESTS = 60;
+const HUCK_RATE_MAX_REQUESTS = 150;
 const huckRateBuckets = new Map<string, number[]>();
 
-function isHuckRateLimited(ipKey: string): boolean {
+function formatWaitLabel(minutes: number): string {
+  return minutes === 1 ? '1 minute' : `${minutes} minutes`;
+}
+
+function checkHuckRateLimit(ipKey: string): {
+  limited: boolean;
+  retryAfterSec: number;
+  retryMinutes: number;
+} {
   const now = Date.now();
   if (huckRateBuckets.size > 200) {
     for (const [bucketKey, timestamps] of huckRateBuckets) {
@@ -197,11 +205,14 @@ function isHuckRateLimited(ipKey: string): boolean {
   const active = (huckRateBuckets.get(ipKey) ?? []).filter((ts) => now - ts < HUCK_RATE_WINDOW_MS);
   if (active.length >= HUCK_RATE_MAX_REQUESTS) {
     huckRateBuckets.set(ipKey, active);
-    return true;
+    const oldest = Math.min(...active);
+    const retryAfterSec = Math.max(1, Math.ceil((HUCK_RATE_WINDOW_MS - (now - oldest)) / 1000));
+    const retryMinutes = Math.max(1, Math.ceil(retryAfterSec / 60));
+    return { limited: true, retryAfterSec, retryMinutes };
   }
   active.push(now);
   huckRateBuckets.set(ipKey, active);
-  return false;
+  return { limited: false, retryAfterSec: 0, retryMinutes: 0 };
 }
 
 function sanitizeText(value: unknown, maxLength: number): string {
@@ -459,9 +470,11 @@ async function startServer() {
         : req.ip) || 'unknown';
     const ipHash = crypto.createHash('sha256').update(clientIp).digest('hex').slice(0, 24);
 
-    if (isHuckRateLimited(ipHash)) {
+    const rate = checkHuckRateLimit(ipHash);
+    if (rate.limited) {
+      res.setHeader('Retry-After', String(rate.retryAfterSec));
       res.status(429).json({
-        error: 'Huck is taking a quick breather. Please wait a minute before asking again.',
+        error: `Huck is taking a quick breather. Your limit resets in about ${formatWaitLabel(rate.retryMinutes)}.`,
       });
       return;
     }
@@ -524,7 +537,8 @@ async function startServer() {
       if (status === 429 || msg.includes('RESOURCE_EXHAUSTED')) {
         return {
           status: 429,
-          error: 'Huck has reached the current usage limit. Please try again in a little while.',
+          error:
+            'Huck has reached the current Gemini usage limit. Per minute limits usually reset in about 1 minute, and daily free limits reset at midnight Pacific Time.',
         };
       }
       if (
@@ -628,9 +642,11 @@ async function startServer() {
         : req.ip) || 'unknown';
     const ipHash = crypto.createHash('sha256').update(clientIp).digest('hex').slice(0, 24);
 
-    if (isHuckRateLimited(ipHash)) {
+    const rate = checkHuckRateLimit(ipHash);
+    if (rate.limited) {
+      res.setHeader('Retry-After', String(rate.retryAfterSec));
       res.status(429).json({
-        error: 'Voice limit reached for now. Please wait a minute and try again.',
+        error: `Voice limit reached. It resets in about ${formatWaitLabel(rate.retryMinutes)}.`,
       });
       return;
     }
@@ -692,7 +708,10 @@ async function startServer() {
       const status = (err as { status?: number })?.status;
       console.error('[huck-speak] TTS failed:', status ?? '', msg.slice(0, 220));
       if (status === 429 || msg.includes('RESOURCE_EXHAUSTED')) {
-        res.status(429).json({ error: 'Voice usage limit reached. Please try again shortly.' });
+        res.status(429).json({
+          error:
+            'Voice usage limit reached on Gemini. Per minute limits usually reset in about 1 minute, and daily free limits reset at midnight Pacific Time.',
+        });
         return;
       }
       res.status(502).json({ error: 'Could not play Huck voice right now. Please try again.' });
@@ -706,9 +725,11 @@ async function startServer() {
         : req.ip) || 'unknown';
     const ipHash = crypto.createHash('sha256').update(clientIp).digest('hex').slice(0, 24);
 
-    if (isHuckRateLimited(ipHash)) {
+    const rate = checkHuckRateLimit(ipHash);
+    if (rate.limited) {
+      res.setHeader('Retry-After', String(rate.retryAfterSec));
       res.status(429).json({
-        error: 'Too many voice recordings right now. Please wait a minute and try again.',
+        error: `Too many voice recordings right now. Your limit resets in about ${formatWaitLabel(rate.retryMinutes)}.`,
       });
       return;
     }
@@ -762,7 +783,10 @@ async function startServer() {
       const status = (err as { status?: number })?.status;
       console.error('[huck-transcribe] Transcription failed:', status ?? '', msg.slice(0, 220));
       if (status === 429 || msg.includes('RESOURCE_EXHAUSTED')) {
-        res.status(429).json({ error: 'Voice input limit reached. Please try again shortly.' });
+        res.status(429).json({
+          error:
+            'Voice input usage limit reached on Gemini. Per minute limits usually reset in about 1 minute, and daily free limits reset at midnight Pacific Time.',
+        });
         return;
       }
       res.status(502).json({ error: 'Could not transcribe that recording. Please try typing or record again.' });

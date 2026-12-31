@@ -21,7 +21,7 @@ interface PagesContext {
 
 const HUCK_MODEL = 'gemini-helium';
 const RATE_WINDOW_MS = 5 * 60 * 1000;
-const RATE_MAX_REQUESTS = 60;
+const RATE_MAX_REQUESTS = 150;
 const rateBuckets = new Map<string, number[]>();
 
 let cachedAi: GoogleGenAI | null = null;
@@ -53,7 +53,11 @@ function sanitizeMessage(value: unknown, maxLength: number): string {
   return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, maxLength);
 }
 
-function jsonResponse(body: Record<string, unknown>, status = 200): Response {
+function jsonResponse(
+  body: Record<string, unknown>,
+  status = 200,
+  extraHeaders?: Record<string, string>
+): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -61,6 +65,7 @@ function jsonResponse(body: Record<string, unknown>, status = 200): Response {
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'Cache-Control': 'no-store',
+      ...extraHeaders,
     },
   });
 }
@@ -69,7 +74,15 @@ function sseChunk(event: string, data: Record<string, unknown>): string {
   return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 }
 
-function isRateLimited(key: string): boolean {
+function formatWaitLabel(minutes: number): string {
+  return minutes === 1 ? '1 minute' : `${minutes} minutes`;
+}
+
+function checkRateLimit(key: string): {
+  limited: boolean;
+  retryAfterSec: number;
+  retryMinutes: number;
+} {
   const now = Date.now();
   if (rateBuckets.size > 200) {
     for (const [bucketKey, timestamps] of rateBuckets) {
@@ -81,11 +94,14 @@ function isRateLimited(key: string): boolean {
   const active = (rateBuckets.get(key) ?? []).filter((ts) => now - ts < RATE_WINDOW_MS);
   if (active.length >= RATE_MAX_REQUESTS) {
     rateBuckets.set(key, active);
-    return true;
+    const oldest = Math.min(...active);
+    const retryAfterSec = Math.max(1, Math.ceil((RATE_WINDOW_MS - (now - oldest)) / 1000));
+    const retryMinutes = Math.max(1, Math.ceil(retryAfterSec / 60));
+    return { limited: true, retryAfterSec, retryMinutes };
   }
   active.push(now);
   rateBuckets.set(key, active);
-  return false;
+  return { limited: false, retryAfterSec: 0, retryMinutes: 0 };
 }
 
 function mapGeminiError(err: unknown): { status: number; message: string } {
@@ -95,7 +111,8 @@ function mapGeminiError(err: unknown): { status: number; message: string } {
   if (status === 429 || msg.includes('RESOURCE_EXHAUSTED')) {
     return {
       status: 429,
-      message: 'Huck has reached the current usage limit. Please try again in a little while.',
+      message:
+        'Huck has reached the current Gemini usage limit. Per minute limits usually reset in about 1 minute, and daily free limits reset at midnight Pacific Time.',
     };
   }
   if (status === 403 || status === 400 || msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED')) {
@@ -117,10 +134,14 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
     'unknown';
 
-  if (isRateLimited(clientIp)) {
+  const rate = checkRateLimit(clientIp);
+  if (rate.limited) {
     return jsonResponse(
-      { error: 'Huck is taking a quick breather. Please wait a minute before asking again.' },
-      429
+      {
+        error: `Huck is taking a quick breather. Your limit resets in about ${formatWaitLabel(rate.retryMinutes)}.`,
+      },
+      429,
+      { 'Retry-After': String(rate.retryAfterSec) }
     );
   }
 
